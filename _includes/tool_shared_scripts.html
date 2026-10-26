@@ -73,3 +73,10 @@
 {% endif %}
 <script src="{{ shared_base }}/shared-footer.js" onerror="this.onerror=null;this.src='https://enheragu.github.io/assets/shared/shared-footer.js';"></script>
 <script src="{{ shared_base }}/tool-shell/page-shell-core.js" onerror="this.onerror=null;this.src='https://enheragu.github.io/assets/shared/tool-shell/page-shell-core.js';"></script>
+{% if page.with_landing_shell %}
+<script src="{{ shared_base }}/tool-shell/landing-page-core.js" onerror="this.onerror=null;this.src='https://enheragu.github.io/assets/shared/tool-shell/landing-page-core.js';"></script>
+<script src="{{ shared_base }}/tool-shell/landing-page-engine.js" onerror="this.onerror=null;this.src='https://enheragu.github.io/assets/shared/tool-shell/landing-page-engine.js';"></script>
+{% endif %}
+{% if page.with_about_page %}
+<script src="{{ shared_base }}/tool-shell/about-page-core.js" onerror="this.onerror=null;this.src='https://enheragu.github.io/assets/shared/tool-shell/about-page-core.js';"></script>
+{% endif %}
