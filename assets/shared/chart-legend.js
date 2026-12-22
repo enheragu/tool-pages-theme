@@ -66,33 +66,21 @@
 
   function getDataPalette() {
     var colors = getDataColors();
-    var base = [colors.blue, colors.green, colors.purple, colors.yellow, colors.red, colors.gray, colors.cyan]
+    var base = [colors.blue, colors.green, colors.yellow, colors.red, colors.purple, colors.gray, colors.cyan]   // series order of the GUI palette
       .map(normalizeHex)
       .filter(Boolean);
 
     var extras = [
-      '#f28e2b',
-      '#59a14f',
-      '#e15759',
-      '#b07aa1',
-      '#76b7b2',
-      '#edc948',
-      '#9c755f',
-      '#ff9da7',
-      '#1f77b4',
-      '#ff7f0e',
-      '#2ca02c',
-      '#d62728',
-      '#9467bd',
+      // extended GUI palette (color_constants.py), series 8-16
+      '#cd5500',
+      '#01c201',
+      '#1621c3',
+      '#9a00a2',
       '#8c564b',
-      '#e377c2',
-      '#17becf',
+      '#da3c98',
+      '#7f7f7f',
       '#bcbd22',
-      '#006d77',
-      '#ef476f',
-      '#118ab2',
-      '#06d6a0',
-      '#ffd166'
+      '#17becf'
     ];
 
     var unique = [];

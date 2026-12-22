@@ -1,12 +1,14 @@
 :root {
-  /* Base palette: edit these six to retone the whole system. */
-  --pal-gray: #6e7681;
-  --pal-blue: #58a6ff;
-  --pal-amber: #d29922;
-  --pal-cyan: #79c0ff;
-  --pal-green: #3fb950;
-  --pal-red: #f85149;
-  --pal-purple: #bc8cff;
+  /* Base palette: edit these seven to retone the whole system.
+     2026-10-28: the brand palette is the GUI palette of yolo_test_utils (color_constants.py), shared with the
+     papers and the desktop GUI. These are the light-surface values; the dark block lifts the same hues. */
+  --pal-gray: #769393;
+  --pal-blue: #0171ba;
+  --pal-amber: #f6ae2d;
+  --pal-cyan: #17becf;
+  --pal-green: #78b01c;
+  --pal-red: #f23535;
+  --pal-purple: #a66497;
 
   /* Mix tuning knobs: adjust these to globally soften/strengthen UI tone. */
   --mix-danger-strong: 84%;
@@ -102,6 +104,14 @@
 :root[data-theme='dark'],
 body.dark,
 html.dark body {
+  /* Dark step of the brand hues (same hue and chroma, OKLab L 0.74) so marks keep >= 3:1 on the dark surface */
+  --pal-gray: #94b2b2;
+  --pal-blue: #58b1ff;
+  --pal-amber: #e19b0f;
+  --pal-cyan: #1dc0d1;
+  --pal-green: #86bf33;
+  --pal-red: #fe7f74;
+  --pal-purple: #d690c5;
   --mix-muted-gray-dark: 52%;
   --mix-segmented-surface-dark: 74%;
   --mix-ui-track-primary-dark: 44%;
@@ -140,14 +150,8 @@ html.dark body {
 
 /* Explicit light mode wins over class-based dark mode. */
 :root[data-theme='light'] {
-  /* Brand palette UNIFIED across light & dark (user decision 2026-07): the 5-6
-     identity colours are the SAME in both themes for a consistent brand, so the
-     light-luminance overrides below are disabled and light inherits the base
-     (nocturnal) hues. This trades WCAG-AA on white for the blue/purple accents
-     (#58a6ff ~2.5:1, #bc8cff lower); re-enable the two lines to restore contrast.
-  --pal-blue: #0969da;
-  --pal-purple: #8250df;
-  */
+  /* Brand hues (2026-10-28): the base :root values are the light-surface step of the GUI palette shared
+     with the papers; the dark block above lifts the same hues. Nothing to override here. */
   --clr-bg: #f4f6f9;
   --clr-surface: #ffffff;
   --clr-border: #dde1e7;

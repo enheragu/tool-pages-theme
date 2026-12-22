@@ -9,6 +9,7 @@
      window.SharedConsentBanner.init();          // lang from <html lang>
      window.SharedConsentBanner.init({lang:'es'});
      window.SharedConsentBanner.reset();         // forget stored choice
+     window.SharedConsentBanner.setLang('es');   // relabel (page shells call it)
 
    Choice persists in localStorage ('ga-consent': 'granted' | 'denied').
    While no choice is made (or on rejection) GA stays cookieless.
@@ -20,16 +21,22 @@
 
   var TEXTS = {
     en: {
-      msg: 'This site uses optional analytics cookies (Google Analytics) to understand how it is used.',
+      msg: 'This site uses cookies to understand traffic and usage through Google Analytics.',
       accept: 'Accept',
-      reject: 'Reject'
+      reject: 'Reject',
+      label: 'Cookie consent'
     },
     es: {
-      msg: 'Este sitio usa cookies opcionales de analítica (Google Analytics) para entender cómo se usa.',
+      msg: 'Este sitio usa cookies para conocer el tráfico y el uso mediante Google Analytics.',
       accept: 'Aceptar',
-      reject: 'Rechazar'
+      reject: 'Rechazar',
+      label: 'Consentimiento de cookies'
     }
   };
+
+  // Language set by a page shell via setLang(); wins over <html lang> at show time.
+  var shellLang = null;
+  var bannerParts = null;
 
   function gtagSafe() {
     if (typeof window.gtag === 'function') {
@@ -93,14 +100,24 @@
     document.head.appendChild(style);
   }
 
+  function applyTexts(lang) {
+    if (!bannerParts) return;
+    var t = TEXTS[lang] || TEXTS.en;
+    bannerParts.bar.setAttribute('aria-label', t.label);
+    bannerParts.msg.textContent = t.msg;
+    bannerParts.accept.textContent = t.accept;
+    bannerParts.reject.textContent = t.reject;
+  }
+
   function showBanner(lang) {
     injectStyles();
+    if (shellLang) lang = shellLang;
     var t = TEXTS[lang] || TEXTS.en;
 
     var bar = document.createElement('div');
     bar.className = 'shared-consent-banner';
     bar.setAttribute('role', 'region');
-    bar.setAttribute('aria-label', 'Cookie consent');
+    bar.setAttribute('aria-label', t.label);
 
     var msg = document.createElement('p');
     msg.textContent = t.msg;
@@ -112,6 +129,7 @@
       storeChoice(value);
       applyChoice(value);
       bar.remove();
+      bannerParts = null;
     }
 
     var accept = document.createElement('button');
@@ -128,6 +146,7 @@
     bar.appendChild(msg);
     bar.appendChild(actions);
     document.body.appendChild(bar);
+    bannerParts = { bar: bar, msg: msg, accept: accept, reject: reject };
   }
 
   function init(opts) {
@@ -145,8 +164,15 @@
     }
   }
 
+  // setLang(lang): used by page shells on load and on language switch.
+  function setLang(lang) {
+    shellLang = TEXTS[lang] ? lang : 'en';
+    applyTexts(shellLang);
+  }
+
   window.SharedConsentBanner = {
     init: init,
+    setLang: setLang,
     reset: function () {
       try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* noop */ }
     }

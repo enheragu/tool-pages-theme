@@ -1,0 +1,15 @@
+{% comment %}
+  Footer credits from a list (page front matter `footer_credits`), one line per entry:
+    footer_credits:
+      - role: idea          # name/url from site.footer_credit_defaults.idea
+      - role: author        # defaults to the site author
+      - role: source        # custom role: give name, url, label_en, label_es
+        name: enheragu/harris_shutter.py
+        url: https://gist.github.com/...
+        label_en: "Python version:"
+        label_es: "Versión en Python:"
+  See tool_footer_credit.html for the per-line rules.
+{% endcomment %}
+{% for credit in include.credits %}
+  {% include tool_footer_credit.html role=credit.role name=credit.name url=credit.url label_en=credit.label_en label_es=credit.label_es %}
+{% endfor %}

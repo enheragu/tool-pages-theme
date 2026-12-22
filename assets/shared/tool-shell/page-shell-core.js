@@ -26,7 +26,7 @@
 
     var author = footer.querySelector('[data-mlva-author], [data-tool-author]');
     if (author && !author.innerHTML.trim()) {
-      author.innerHTML = 'Author: <a href="https://enheragu.github.io/" target="_blank" rel="noopener noreferrer">Enrique Heredia-Aguado</a>';
+      author.innerHTML = 'Developed by: <a href="https://enheragu.github.io/" target="_blank" rel="noopener noreferrer">Enrique Heredia-Aguado</a>';
     }
 
     var report = footer.querySelector('#footer-report-problem');
@@ -36,6 +36,21 @@
 
     if (window.StatToolsPageUtils && typeof window.StatToolsPageUtils.init === 'function') {
       window.StatToolsPageUtils.init();
+    }
+  }
+
+  // Language of the theme-owned chrome: <html lang>, header toggles, cookie banner and
+  // color picker. Each module is optional; a missing one is skipped.
+  function applySharedChromeLang(lang, options) {
+    document.documentElement.lang = lang;
+    if (window.SharedUiCore && typeof window.SharedUiCore.setUiLang === 'function') {
+      window.SharedUiCore.setUiLang(lang, { themeButtonId: (options && options.themeButtonId) || 'btn-theme' });
+    }
+    if (window.SharedConsentBanner && typeof window.SharedConsentBanner.setLang === 'function') {
+      window.SharedConsentBanner.setLang(lang);
+    }
+    if (window.SharedColorPicker && typeof window.SharedColorPicker.setLang === 'function') {
+      window.SharedColorPicker.setLang(lang);
     }
   }
 
@@ -126,6 +141,8 @@
 
     function applyLanguage() {
       var copy = getCopyFor(lang);
+      // Shared chrome first, so the tool's own copy (applied next) can override it.
+      applySharedChromeLang(lang, opts);
       if (typeof opts.onApplyLanguage === 'function') {
         opts.onApplyLanguage(copy, lang, setText, setHtml);
       } else if (copy) {
@@ -225,6 +242,7 @@
     init: init,
     initToolPage: initToolPage,
     getLang: getLang,
+    applySharedChromeLang: applySharedChromeLang,
     setText: setText,
     setHtml: setHtml,
   };

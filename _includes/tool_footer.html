@@ -15,6 +15,9 @@
     title_id='related-work-shell-title'
     body=related_work_body
   %}
+  {% if site.funding and page.funding_footer != false %}
+    {% include widgets/widget_funding.html variant='compact' %}
+  {% endif %}
   <div class="footer-credits">
     {{ include.credits }}
   </div>

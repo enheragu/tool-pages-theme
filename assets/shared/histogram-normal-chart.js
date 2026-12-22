@@ -47,14 +47,14 @@
     var style = getComputedStyle(document.documentElement);
     var tokenColors = [
       style.getPropertyValue('--clr-data-blue').trim(),
-      style.getPropertyValue('--clr-data-amber').trim(),
       style.getPropertyValue('--clr-data-green').trim(),
-      style.getPropertyValue('--clr-data-purple').trim(),
+      style.getPropertyValue('--clr-data-amber').trim(),
       style.getPropertyValue('--clr-data-red').trim(),
+      style.getPropertyValue('--clr-data-purple').trim(),
       style.getPropertyValue('--pal-gray').trim(),
     ].filter(Boolean);
     if (tokenColors.length) return tokenColors;
-    return ['#58a6ff', '#d29922', '#3fb950', '#bc8cff', '#f85149', '#6e7681'];
+    return ['#0171ba', '#78b01c', '#f6ae2d', '#f23535', '#a66497', '#769393'];   // GUI palette order
   }
 
   function normalPdf(x, mu, sigma) {
@@ -286,6 +286,39 @@
     var fallbackStd = Math.max(width * Math.max(0, minStdBinWidthFactor), 1e-9);
     if (Number.isFinite(empiricalStd) && empiricalStd > 0) return empiricalStd;
     return fallbackStd;
+  }
+
+  // Distributions that can be fitted to a series and drawn over its histogram. Each entry takes the values and
+  // returns the fitted density, or null when it cannot describe them. 'normal' (the default) always fits: it uses
+  // the population standard deviation, or a fraction of the bin width when the values have no spread.
+  // 'lognormal' is fitted by maximum likelihood (mean and population standard deviation of the logarithms) and
+  // needs positive values with some spread.
+  var FIT_FAMILIES = {
+    normal: function (values, width, minStdBinWidthFactor) {
+      var m = mean(values);
+      var sd = resolveFittedStd(values, stdDev(values, m), width, minStdBinWidthFactor);
+      return function (x) { return normalPdf(x, m, sd); };
+    },
+    lognormal: function (values) {
+      if (!values.every(function (v) { return v > 0; })) return null;
+      var logs = values.map(Math.log);
+      var lm = mean(logs);
+      var ls = stdDev(logs, lm);
+      if (!(ls > 0)) return null;
+      return function (x) { return x > 0 ? normalPdf(Math.log(x), lm, ls) / x : 0; };
+    },
+  };
+
+  // Fitted density of one series: the family asked for (series.fit, then config.fit), or the normal when that
+  // family is unknown or cannot describe the values.
+  function fitSeriesDensity(values, family, width, minStdBinWidthFactor) {
+    var name = FIT_FAMILIES[family] ? family : 'normal';
+    var pdf = name === 'normal' ? null : FIT_FAMILIES[name](values, width, minStdBinWidthFactor);
+    if (!pdf) {
+      name = 'normal';
+      pdf = FIT_FAMILIES.normal(values, width, minStdBinWidthFactor);
+    }
+    return { family: name, pdf: pdf };
   }
 
   function createLegendOptions(config) {
@@ -539,9 +572,7 @@
     series.forEach(function (s, index) {
       var values = Array.isArray(s.values) ? s.values : [];
       if (!values.length) return;
-      var meanValue = mean(values);
-      var stdValue = stdDev(values, meanValue);
-      var stdForFit = resolveFittedStd(values, stdValue, width, minStdBinWidthFactor);
+      var fit = fitSeriesDensity(values, s.fit || config.fit, width, minStdBinWidthFactor);
       var counts = new Array(bins).fill(0);
 
       values.forEach(function (v) {
@@ -555,13 +586,13 @@
       if (normalLinePoints <= 1) {
         var xOnly = min + 0.5 * (max - min);
         var xOnlyIndex = (xOnly - min) / width - 0.5;
-        lineData.push({ x: xOnlyIndex, y: values.length * width * normalPdf(xOnly, meanValue, stdForFit) });
+        lineData.push({ x: xOnlyIndex, y: values.length * width * fit.pdf(xOnly) });
       } else {
         for (var p = 0; p < normalLinePoints; p += 1) {
           var t = p / (normalLinePoints - 1);
           var xVal = min + (max - min) * t;
           var xIndex = (xVal - min) / width - 0.5;
-          var yVal = values.length * width * normalPdf(xVal, meanValue, stdForFit);
+          var yVal = values.length * width * fit.pdf(xVal);
           lineData.push({ x: xIndex, y: yVal });
         }
       }
@@ -587,8 +618,9 @@
 
       datasets.push({
         type: 'line',
-        label: labelBase + ' normal fit',
-        _hnsRole: 'normal-fit',
+        label: labelBase + ' ' + fit.family + ' fit',
+        _hnsRole: 'normal-fit',   // role of every fitted curve, whatever its family (legend grouping)
+        _hnsFitFamily: fit.family,
         _hnsGroup: labelBase,
         _hnsBaseLabel: labelBase,
         xAxisID: 'x',
@@ -626,6 +658,7 @@
       normalLineTension: cfg.normalLineTension,
       normalLinePoints: cfg.normalLinePoints,
       bins: cfg.bins,
+      fit: cfg.fit,
     });
     if (!chartData) return null;
 

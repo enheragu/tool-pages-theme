@@ -13,7 +13,7 @@
     drop_hint     – drop hint text (default: 'Drag & drop or click to choose')
     accept        – file input accept (default: 'image/*')
 {% endcomment %}
-{% assign _ic_hint_id = include.drop_hint_id | default: include.canvas_id | append: '-hint' %}
+{% if include.drop_hint_id %}{% assign _ic_hint_id = include.drop_hint_id %}{% else %}{% assign _ic_hint_id = include.canvas_id | append: '-hint' %}{% endif %}
 <div class="preview-wrap">
   <input id="{{ include.file_input_id }}" class="file-input-native sr-only" type="file" accept="{{ include.accept | default: 'image/*' }}">
   <canvas id="{{ include.canvas_id }}" width="{{ include.width | default: 320 }}" height="{{ include.height | default: 180 }}"></canvas>

@@ -9,10 +9,65 @@
       : 'light';
   }
 
+  // Header chrome labels. English until a page shell calls setUiLang(lang), so pages
+  // that never call it (e.g. the CV) keep their current English labels.
+  var CHROME_LABELS = {
+    en: {
+      toggleTheme: 'Toggle theme',
+      switchToDark: 'Switch to dark theme',
+      switchToLight: 'Switch to light theme',
+      langSelector: 'Language selector'
+    },
+    es: {
+      toggleTheme: 'Cambiar tema',
+      switchToDark: 'Cambiar a tema oscuro',
+      switchToLight: 'Cambiar a tema claro',
+      langSelector: 'Selector de idioma'
+    }
+  };
+  var uiLang = 'en';
+
+  function chromeLabels(lang) {
+    return CHROME_LABELS[lang === 'es' ? 'es' : 'en'];
+  }
+
+  // Re-label an attribute only when it still holds one of our own labels (in any
+  // language), so tool-specific labels set by the tool itself are left untouched.
+  function relabelChromeAttr(el, attr, lang) {
+    if (!el) return;
+    var current = el.getAttribute(attr);
+    if (!current) return;
+    var target = chromeLabels(lang);
+    var langs = Object.keys(CHROME_LABELS);
+    for (var i = 0; i < langs.length; i += 1) {
+      var source = CHROME_LABELS[langs[i]];
+      var keys = Object.keys(source);
+      for (var j = 0; j < keys.length; j += 1) {
+        if (source[keys[j]] === current) {
+          el.setAttribute(attr, target[keys[j]]);
+          return;
+        }
+      }
+    }
+  }
+
+  function setUiLang(lang, config) {
+    var opts = config || {};
+    uiLang = lang === 'es' ? 'es' : 'en';
+    var themeButton = document.getElementById(opts.themeButtonId || 'btn-theme');
+    relabelChromeAttr(themeButton, 'title', uiLang);
+    relabelChromeAttr(themeButton, 'aria-label', uiLang);
+    document.querySelectorAll('.lang-switcher').forEach(function (switcher) {
+      relabelChromeAttr(switcher, 'aria-label', uiLang);
+    });
+    return uiLang;
+  }
+
   function themeToggleMarkup(themeButtonId) {
     var id = themeButtonId || 'btn-theme';
+    var toggleLabel = chromeLabels(uiLang).toggleTheme;
     return '' +
-      '<button id="' + id + '" class="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme" aria-pressed="false">' +
+      '<button id="' + id + '" class="theme-toggle" type="button" aria-label="' + toggleLabel + '" title="' + toggleLabel + '" aria-pressed="false">' +
       '<span class="theme-icon sun" aria-hidden="true"><svg viewBox="0 0 24 24" role="presentation" focusable="false"><path d="M12 4.75a.75.75 0 0 1 .75-.75h0a.75.75 0 0 1 .75.75v1.5a.75.75 0 0 1-.75.75h0a.75.75 0 0 1-.75-.75zm0 13a.75.75 0 0 1 .75-.75h0a.75.75 0 0 1 .75.75v1.5a.75.75 0 0 1-.75.75h0a.75.75 0 0 1-.75-.75zM5.97 6.78a.75.75 0 0 1 1.06 0l1.06 1.06a.75.75 0 1 1-1.06 1.06L5.97 7.84a.75.75 0 0 1 0-1.06zm9.9 9.9a.75.75 0 0 1 1.06 0l1.06 1.06a.75.75 0 1 1-1.06 1.06l-1.06-1.06a.75.75 0 0 1 0-1.06zM4.75 12a.75.75 0 0 1 .75-.75H7a.75.75 0 0 1 0 1.5H5.5a.75.75 0 0 1-.75-.75zm13.5 0a.75.75 0 0 1 .75-.75h1.5a.75.75 0 0 1 0 1.5H19a.75.75 0 0 1-.75-.75zM6.78 18.03a.75.75 0 0 1 0-1.06l1.06-1.06a.75.75 0 1 1 1.06 1.06l-1.06 1.06a.75.75 0 0 1-1.06 0zm9.9-9.9a.75.75 0 0 1 0-1.06l1.06-1.06a.75.75 0 0 1 1.06 1.06l-1.06 1.06a.75.75 0 0 1-1.06 0z"></path><circle cx="12" cy="12" r="3.75"></circle></svg></span>' +
       '<span class="theme-track" aria-hidden="true"><span class="theme-thumb"></span></span>' +
       '<span class="theme-icon moon" aria-hidden="true"><svg viewBox="0 0 24 24" role="presentation" focusable="false"><path d="M14.5 3.5a.75.75 0 0 1 .92-.73 8.75 8.75 0 1 1-10.65 10.65.75.75 0 0 1 .73-.92A7.25 7.25 0 0 0 14.5 3.5z"></path></svg></span>' +
@@ -41,7 +96,7 @@
     var idAttr = includeId ? ' id="' + switcherId + '"' : '';
 
     return '' +
-      '<div class="lang-switcher" role="group" aria-label="Language selector"' + idAttr + '>' +
+      '<div class="lang-switcher" role="group" aria-label="' + chromeLabels(uiLang).langSelector + '"' + idAttr + '>' +
       '<button id="btn-en" class="lang-btn active" type="button"><span class="flag-icon flag-gb" aria-hidden="true"></span><span>EN</span></button>' +
       '<button id="btn-es" class="lang-btn" type="button"><span class="flag-icon flag-es" aria-hidden="true"></span><span>ES</span></button>' +
       '</div>';
@@ -121,8 +176,9 @@
     var button = document.getElementById(opts.themeButtonId || 'btn-theme');
     if (button) {
       button.setAttribute('aria-pressed', String(resolved === 'dark'));
-      button.setAttribute('title', resolved === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
-      button.setAttribute('aria-label', resolved === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+      var labels = chromeLabels(uiLang);
+      button.setAttribute('title', resolved === 'dark' ? labels.switchToLight : labels.switchToDark);
+      button.setAttribute('aria-label', resolved === 'dark' ? labels.switchToLight : labels.switchToDark);
     }
 
     return resolved;
@@ -318,6 +374,8 @@
     langSwitcherMarkup: langSwitcherMarkup,
     ensureLangSwitcherMarkup: ensureLangSwitcherMarkup,
     setLangSwitcherState: setLangSwitcherState,
+    setUiLang: setUiLang,
+    chromeLabels: chromeLabels,
     initThemeToggle: initThemeToggle,
     bindHeaderControls: bindHeaderControls,
     createRafScheduler: createRafScheduler,

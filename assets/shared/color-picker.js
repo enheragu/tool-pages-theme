@@ -5,6 +5,8 @@
  *     — onChange(hex) called on every interactive color change
  *   SharedColorPicker.close()
  *     — closes the dialog programmatically
+ *   SharedColorPicker.setLang('en' | 'es')
+ *     — relabels the widget's built-in texts (called by page shells)
  *   SharedColorPicker.hexToRgb(hex)  → [r, g, b]
  *   SharedColorPicker.rgbToHex(r,g,b) → '#RRGGBB'
  * ─────────────────────────────────────────────────────────────────────────────*/
@@ -188,7 +190,42 @@
 
   // ── Public API ───────────────────────────────────────────────────────────────
 
+  // Built-in widget labels. Page shells call setLang(lang) before the tool applies
+  // its own copy, so a tool that sets a custom title or label still wins.
+  var LABELS = {
+    en: { title: 'Choose a color', close: 'Close', map: 'Color map', hue: 'Hue', opacity: 'Opacity',
+          palette: 'Palette', red: 'Red', green: 'Green', blue: 'Blue', hex: 'HEX' },
+    es: { title: 'Elegir un color', close: 'Cerrar', map: 'Mapa de color', hue: 'Tono', opacity: 'Opacidad',
+          palette: 'Paleta', red: 'Rojo', green: 'Verde', blue: 'Azul', hex: 'HEX' }
+  };
+
+  function setLang(lang) {
+    var t = LABELS[lang === 'es' ? 'es' : 'en'];
+    var byId = function (id) { return document.getElementById(id); };
+    if (!byId('shared-color-picker-dialog')) return;
+    var setText = function (id, value) { var el = byId(id); if (el) el.textContent = value; };
+    var setAttrs = function (id, value, withTitle) {
+      var el = byId(id);
+      if (!el) return;
+      el.setAttribute('aria-label', value);
+      if (withTitle) el.setAttribute('title', value);
+    };
+    setText('shared-cp-title', t.title);
+    setAttrs('shared-cp-close', t.close, true);
+    setText('shared-cp-lbl-map', t.map);
+    setText('shared-cp-lbl-hue', t.hue);
+    setText('shared-cp-lbl-opacity', t.opacity);
+    setText('shared-cp-lbl-palette', t.palette);
+    setAttrs('shared-cp-hue', t.hue);
+    setAttrs('shared-cp-opacity', t.opacity);
+    setAttrs('shared-cp-r', t.red);
+    setAttrs('shared-cp-g', t.green);
+    setAttrs('shared-cp-b', t.blue);
+    setAttrs('shared-cp-hex', t.hex);
+  }
+
   window.SharedColorPicker = {
+    setLang: setLang,
     // open(initialHex, onChange)
     // open(initialHex, onChange, { opacity: 0-100 })
     // onChange(hex) or onChange(hex, opacity) when options.opacity passed

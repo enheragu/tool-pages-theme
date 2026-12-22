@@ -13,6 +13,10 @@
         if (!copy) return;
         setText('about-section-title', copy.aboutSectionTitle);
         setHtml('about-body-text', copy.bodyHtml);
+        // Optional: AboutPageConfig.subtitleKey names the copy key of the header subtitle.
+        if (config.subtitleKey) setText('site-subtitle', copy[config.subtitleKey]);
+        // Optional: a pageTitle key in the copy also localizes <title>.
+        if (copy.pageTitle) document.title = copy.pageTitle;
       }
     });
   }

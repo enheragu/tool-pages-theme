@@ -1,0 +1,315 @@
+/* Funding block (_includes/widgets/widget_funding.html), loaded when the site sets `funding:`.
+   Full variant on the About page: text, project timeline and funder logos. Compact variant: one muted line at the
+   bottom of the footer of every other page. Bars and colour keys use the brand palette (--pal-*); the logos sit on a
+   white plate, as the About logos do, so that the official colours hold in dark mode. */
+
+.funding-ref {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+.funding-caption {
+  font-size: var(--txt-xs);
+  font-weight: 600;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--clr-muted);
+}
+
+/* Compact line (footer) */
+
+.funding-block-compact {
+  margin-top: 1.25rem;
+  color: var(--clr-muted);
+  font-size: var(--txt-xs);
+  line-height: 1.55;
+}
+
+.site-footer .funding-block-compact p {
+  margin: 0;
+}
+
+.funding-compact-title {
+  margin-right: .45rem;
+  font-weight: 600;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.funding-compact-item .funding-ref {
+  color: var(--clr-text);
+}
+
+/* Full block (About page) */
+
+.funding-shell {
+  margin-top: 0;
+}
+
+/* The block is the size container of the logo row (see .funding-cells .funding-logo). */
+.funding-block-full {
+  container-type: inline-size;
+}
+
+.funding-text {
+  margin: 0 0 1.1rem;
+}
+
+.funding-timeline {
+  --funding-label: 15rem;
+  display: grid;
+  gap: .5rem;
+}
+
+.funding-row {
+  display: grid;
+  grid-template-columns: var(--funding-label) minmax(0, 1fr);
+  align-items: center;
+  column-gap: 1rem;
+}
+
+.funding-axis-years {
+  display: grid;
+  grid-template-columns: repeat(var(--funding-years), minmax(0, 1fr));
+  text-align: center;
+  font-size: var(--txt-xs);
+  color: var(--clr-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.funding-label {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.funding-label .funding-ref {
+  color: var(--clr-text);
+}
+
+.funding-short {
+  font-size: var(--txt-xs);
+  color: var(--clr-muted);
+}
+
+.funding-track {
+  position: relative;
+  height: 1.15rem;
+  border-radius: 999px;
+  background-color: color-mix(in oklab, var(--clr-border) 45%, var(--clr-surface));
+}
+
+.funding-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 999px;
+  color: #fff;
+  font-size: var(--txt-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.funding-bar-blue { background: var(--pal-blue); }
+.funding-bar-green { background: var(--pal-green); }
+.funding-bar-amber { background: var(--pal-amber); color: #2a2b2e; }
+.funding-bar-gray { background: var(--pal-gray); }
+.funding-bar-purple { background: var(--pal-purple); }
+
+/* The dark step of the palette is light: dark text keeps the contrast. */
+:root.dark .funding-bar,
+:root[data-theme='dark'] .funding-bar,
+body.dark .funding-bar {
+  color: #14181f;
+}
+
+/* Logo table: "Funded by" and "Developed at" side by side, split by a thin rule, as in the README strip. When they do
+   not fit, the second cell wraps below; the rule of a cell that starts a line falls outside the clipped container. */
+.funding-cells {
+  --funding-cell-gap: 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 1.1rem;
+  margin-top: 1.35rem;
+  margin-left: calc(-1 * var(--funding-cell-gap));
+  overflow: hidden;
+}
+
+.funding-cell {
+  min-width: 0;
+  margin-left: -1px;
+  padding-left: var(--funding-cell-gap);
+  padding-right: calc(var(--funding-cell-gap) - 1px);
+  border-left: 1px solid var(--clr-border);
+}
+
+.funding-logos-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: .85rem 1rem;
+  margin-top: .55rem;
+}
+
+.funding-logo {
+  --funding-logo-h: 4.2rem;
+  position: relative;
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  margin: 0;
+  padding: .6rem .75rem 1rem;
+  border: 1px solid #ddd;
+  border-radius: .5rem;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
+}
+
+/* One row: the logo height that makes every plate, gap and cell padding fit in the block width (--funding-units and
+   --funding-fixed come from widget_funding.html), between 2.2rem and 4.2rem. Below 2.2rem the cells wrap. */
+@supports (width: 1cqw) {
+  .funding-cells .funding-logo {
+    --funding-logo-h: clamp(2.2rem, calc((100cqw - var(--funding-fixed)) / var(--funding-units)), 4.2rem);
+  }
+}
+
+.funding-logo img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: var(--funding-logo-h);
+  object-fit: contain;
+}
+
+/* Institutions: no colour key, and smaller than the funders (AEI guide, p. 4). */
+.funding-logo-institution {
+  min-height: calc(var(--funding-logo-h) + 1.6rem);
+  padding-bottom: .6rem;
+  text-decoration: none;
+  transition: box-shadow .15s, border-color .15s;
+}
+
+.funding-logo-institution:hover {
+  border-color: #aaa;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .18);
+}
+
+/* Same proportions as the README strip: I3E + UMH at 0.60 and ARVC at 0.78 of the AEI height. */
+.funding-logo-i3e_umh img {
+  height: calc(var(--funding-logo-h) * .6);
+}
+
+.funding-logo-arvc img {
+  height: calc(var(--funding-logo-h) * .78);
+}
+
+.funding-logo.funding-logo-institution::after {
+  content: none;
+}
+
+/* The Generalitat logo stays smaller than the AEI blocks (AEI guide, p. 4). */
+.funding-logo-gva img {
+  height: calc(var(--funding-logo-h) * .82);
+}
+
+/* Colour key: the colour of the logo's bars in the timeline. */
+.funding-logo::after {
+  content: "";
+  position: absolute;
+  left: .75rem;
+  right: .75rem;
+  bottom: .4rem;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--funding-key, var(--pal-blue));
+}
+
+.funding-key-blue { --funding-key: var(--pal-blue); }
+.funding-key-green { --funding-key: var(--pal-green); }
+.funding-key-amber { --funding-key: var(--pal-amber); }
+.funding-key-gray { --funding-key: var(--pal-gray); }
+.funding-key-purple { --funding-key: var(--pal-purple); }
+
+/* Linked hover: a funder logo and its timeline rows highlight each other, and the rest fades. Pure CSS (:has()),
+   one block per logo key of widget_funding.html. Institutions carry no key and stay as they are. */
+.funding-row,
+.funding-logo,
+.funding-bar {
+  transition: opacity .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+
+.funding-block-full:has([data-funding-key="aei_feder"]:hover) [data-funding-key]:not([data-funding-key="aei_feder"]) {
+  opacity: .35;
+}
+
+.funding-block-full:has([data-funding-key="aei_feder"]:hover) .funding-logo[data-funding-key="aei_feder"] {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .16);
+}
+
+.funding-block-full:has([data-funding-key="aei_feder"]:hover) .funding-row[data-funding-key="aei_feder"] .funding-bar {
+  transform: scaleY(1.2);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .18);
+}
+
+.funding-block-full:has([data-funding-key="aei_ngeu"]:hover) [data-funding-key]:not([data-funding-key="aei_ngeu"]) {
+  opacity: .35;
+}
+
+.funding-block-full:has([data-funding-key="aei_ngeu"]:hover) .funding-logo[data-funding-key="aei_ngeu"] {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .16);
+}
+
+.funding-block-full:has([data-funding-key="aei_ngeu"]:hover) .funding-row[data-funding-key="aei_ngeu"] .funding-bar {
+  transform: scaleY(1.2);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .18);
+}
+
+.funding-block-full:has([data-funding-key="gva"]:hover) [data-funding-key]:not([data-funding-key="gva"]) {
+  opacity: .35;
+}
+
+.funding-block-full:has([data-funding-key="gva"]:hover) .funding-logo[data-funding-key="gva"] {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .16);
+}
+
+.funding-block-full:has([data-funding-key="gva"]:hover) .funding-row[data-funding-key="gva"] .funding-bar {
+  transform: scaleY(1.2);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .funding-row,
+  .funding-logo,
+  .funding-bar {
+    transition: none;
+  }
+
+  .funding-block-full .funding-logo,
+  .funding-block-full .funding-bar {
+    transform: none !important;
+  }
+}
+
+@media (max-width: 40em) {
+  .funding-row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: .25rem;
+  }
+
+  .funding-axis .funding-caption {
+    display: none;
+  }
+
+  .funding-cells .funding-logo {
+    --funding-logo-h: 3rem;
+  }
+}

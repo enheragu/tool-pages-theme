@@ -58,6 +58,7 @@
         var i18nCopy = i18nApi() ? i18nApi().getCopy(state.lang) : null;
         var content = i18nCopy ? i18nCopy.cards[tool.key] : { title: tool.key, desc: '' };
         var coverImage = state.theme === 'dark' ? tool.imageDark : (tool.imageLight || tool.imageDark);
+        var coverAlt = state.lang === 'es' ? 'Vista previa de ' + content.title : content.title + ' preview';
         var statusBadge = '';
         if (tool.status === 'wip') {
           statusBadge = '<span class="tool-status-badge">WIP</span>';
@@ -65,7 +66,7 @@
 
         return [
           '<a class="tool-card" href="' + withLang(tool.href) + '">',
-          '<img class="tool-cover" src="' + coverImage + '" alt="' + content.title + ' preview" onerror="this.onerror=null;this.src=\'' + config.fallbackImage + '\';">',
+          '<img class="tool-cover" src="' + coverImage + '" alt="' + coverAlt + '" onerror="this.onerror=null;this.src=\'' + config.fallbackImage + '\';">',
           '<div class="tool-content">',
           '<h3 class="tool-title">' + content.title + statusBadge + '</h3>',
           '<p class="tool-desc">' + content.desc + '</p>',
@@ -145,6 +146,8 @@
       var langCopy = i18nApi() ? i18nApi().getCopy(state.lang) : null;
       if (!langCopy) return;
       document.documentElement.lang = state.lang;
+      if (window.SharedUiCore?.setUiLang) window.SharedUiCore.setUiLang(state.lang);
+      if (window.SharedConsentBanner?.setLang) window.SharedConsentBanner.setLang(state.lang);
       document.title = langCopy.pageTitle;
       setElText('site-title', langCopy.siteTitle);
       setElText('site-subtitle', langCopy.subtitle);

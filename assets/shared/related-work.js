@@ -353,9 +353,31 @@
     return linkHtml;
   }
 
+  // Publication categories come from the CV data (English). Known ones get an ES label;
+  // any other category is shown as is.
+  var CATEGORY_LABELS_ES = {
+    'Journal Articles': 'Artículos de revista',
+    'Book Chapters': 'Capítulos de libro',
+    'Conference Papers': 'Artículos de congreso',
+    'Theses': 'Tesis',
+    'Preprints': 'Preprints',
+    'Presentations': 'Presentaciones',
+    'Posters': 'Pósteres',
+    'Software Tools': 'Herramientas de software',
+    'Research Data': 'Datos de investigación',
+    'Analysis Code': 'Código de análisis',
+    'Awards': 'Premios'
+  };
+
+  function localizeCategory(category, locale) {
+    if (!category) return '';
+    if (locale === 'es' && CATEGORY_LABELS_ES[category]) return CATEGORY_LABELS_ES[category];
+    return category;
+  }
+
   function renderPublicationItem(pub, lang) {
     var locale = (lang === 'es') ? 'es' : 'en';
-    var category = escapeHtml(pub.category || (locale === 'es' ? 'Trabajo' : 'Work'));
+    var category = escapeHtml(localizeCategory(pub.category, locale) || (locale === 'es' ? 'Trabajo' : 'Work'));
     var entry = pub.entry || {};
     var authors = Array.isArray(entry.authors) ? entry.authors.join(', ') : '';
     var authorsHtml = authors
@@ -439,7 +461,7 @@
   function renderSupportPublicationItem(pub, lang) {
     var locale = (lang === 'es') ? 'es' : 'en';
     var entry = pub.entry || {};
-    var category = escapeHtml(pub.category || (locale === 'es' ? 'Trabajo' : 'Work'));
+    var category = escapeHtml(localizeCategory(pub.category, locale) || (locale === 'es' ? 'Trabajo' : 'Work'));
     var authors = Array.isArray(entry.authors) ? entry.authors.join(', ') : '';
     var authorsHtml = authors
       ? '<cite><small>' + escapeHtml(authors) + '. </small></cite>'
@@ -686,7 +708,7 @@
       misc:          { en: 'Online',       es: 'Online' },
       book:          { en: 'Book',         es: 'Libro' },
       techreport:    { en: 'Tech. Report', es: 'Inf. Técnico' },
-      phdthesis:     { en: 'PhD Thesis',   es: 'Tesis Doctoral' },
+      phdthesis:     { en: 'PhD Thesis',   es: 'Tesis doctoral' },
     };
     var typeKey = String(ref.type || '').toLowerCase();
     var typeLabelObj = typeLabels[typeKey] || {};
@@ -812,7 +834,7 @@
     }).join('');
 
     var supportDefaultIntro = lang === 'es'
-      ? 'Si este trabajo te ha resultado útil, considera dar una estrella al {repo_link} o citar estos trabajos:'
+      ? 'Si este trabajo te ha resultado útil, considera dar una estrella al {repo_link} y citar estos trabajos:'
       : 'If this work was useful to you, consider giving a star to the {repo_link} and citing these works:';
     var relatedTitle = lang === 'es' ? 'Trabajos relacionados' : 'Related work';
     var citingTitle = lang === 'es' ? 'Citar' : 'Citing';

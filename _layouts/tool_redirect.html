@@ -27,10 +27,10 @@
     {% endif %}
 
     {% if page_lang == 'es' %}
-      {% assign lang_label = page.lang_label | default: 'Espanol' %}
-      {% assign default_description = 'Pagina de acceso en espanol para ' | append: tool_name | append: '.' %}
-      {% assign default_summary = 'Redireccionando a la herramienta en espanol.' %}
-      {% assign default_link_label = 'Abrir la herramienta en espanol' %}
+      {% assign lang_label = page.lang_label | default: 'Español' %}
+      {% assign default_description = 'Página de acceso en español para ' | append: tool_name | append: '.' %}
+      {% assign default_summary = 'Redireccionando a la herramienta en español.' %}
+      {% assign default_link_label = 'Abrir la herramienta en español' %}
       {% assign default_og_locale = 'es_ES' %}
     {% else %}
       {% assign lang_label = page.lang_label | default: 'English' %}

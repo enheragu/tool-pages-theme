@@ -18,9 +18,13 @@
     {% assign resolved_button_id = resolved_button_id | default: 'btn-expand-hist' %}
     {% assign resolved_canvas_id = resolved_canvas_id | default: 'sim-hist-canvas' %}
   {% else %}
-    {% assign resolved_title_id = resolved_title_id | default: include.id_key | append: '-title' %}
-    {% assign resolved_button_id = resolved_button_id | default: 'btn-expand-' | append: include.id_key %}
-    {% assign resolved_canvas_id = resolved_canvas_id | default: include.id_key | append: '-canvas' %}
+    {% comment %} Build the defaults first: in "x | default: y | append: z" the append also applies to an explicit id. {% endcomment %}
+    {% assign default_title_id = include.id_key | append: '-title' %}
+    {% assign default_button_id = 'btn-expand-' | append: include.id_key %}
+    {% assign default_canvas_id = include.id_key | append: '-canvas' %}
+    {% assign resolved_title_id = resolved_title_id | default: default_title_id %}
+    {% assign resolved_button_id = resolved_button_id | default: default_button_id %}
+    {% assign resolved_canvas_id = resolved_canvas_id | default: default_canvas_id %}
   {% endif %}
 {% endif %}
 

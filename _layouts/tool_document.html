@@ -144,16 +144,22 @@
       {% assign resolved_footer_report_tool_title = page.header_title %}
     {% endif %}
 
-    {% if page.footer_credits_html or page.footer_extra_top_html or resolved_footer_report_enabled %}
-      {% assign resolved_footer_credits_html = page.footer_credits_html %}
-      {% if resolved_footer_credits_html == nil and page.footer_default_tool_author != false %}
-        {% assign resolved_footer_credits_html = '<p data-tool-author></p>' %}
-      {% endif %}
+    {% if page.footer_credits or page.footer_credits_html or page.footer_extra_top_html or resolved_footer_report_enabled %}
+      {% comment %}
+        Credits: `footer_credits` (list, bilingual labels, see tool_footer_credits.html)
+        and/or `footer_credits_html` (raw HTML, rendered after the list). With neither,
+        the default author credit is shown unless footer_default_tool_author is false.
+      {% endcomment %}
       {% capture compact_footer_extra_top %}
         {{ page.footer_extra_top_html }}
       {% endcapture %}
       {% capture compact_footer_credits %}
-        {{ resolved_footer_credits_html }}
+        {% if page.footer_credits %}
+          {% include tool_footer_credits.html credits=page.footer_credits %}
+        {% elsif page.footer_credits_html == nil and page.footer_default_tool_author != false %}
+          {% include tool_footer_credit.html role='author' %}
+        {% endif %}
+        {{ page.footer_credits_html }}
       {% endcapture %}
       {% include tool_footer.html
         extra_top=compact_footer_extra_top
