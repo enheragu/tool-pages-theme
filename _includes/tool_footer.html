@@ -21,6 +21,7 @@
   %}
   {% if site.funding %}{% unless page.with_about_page %}{% include widgets/widget_funding.html variant='compact' %}{% endunless %}{% endif %}
   <div class="footer-credits">
+    {% include cookie_settings.html %}
     {% for credit in page.footer_credits %}
       {% include tool_footer_credit.html role=credit.role name=credit.name url=credit.url label_en=credit.label_en label_es=credit.label_es %}
     {% else %}

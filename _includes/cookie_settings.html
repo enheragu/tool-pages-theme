@@ -1,0 +1,5 @@
+{% comment %}
+  Link of the footer that shows the cookie banner again, to change the choice. It is only in the pages that have the
+  banner (see tool_analytics.html).
+{% endcomment %}
+{% if site.google_analytics and jekyll.environment == 'production' %}<button class="cookie-settings" type="button" data-cookie-settings data-es="Configurar cookies">Cookie settings</button>{% endif %}

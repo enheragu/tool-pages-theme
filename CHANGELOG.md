@@ -24,6 +24,9 @@ maintenance updates, including text and style polish that does not change behavi
 - Bugfix: a page stayed blank if an external script did not load. Now only the pages that open in Spanish wait for their translation, two seconds at most.
 - Bugfix: on phones, the tabs made the page wider than the screen, the title went under the language selector, and the landing page squeezed its cards into two columns.
 - Bugfix: some pages opened in the dark theme with the theme switch and the language selector as in the light one, until the first click.
+- Feature: the footer has a link to change the choice about cookies, which could not be changed once made. Rejecting them also deletes the ones already stored.
+- UI: in the dark theme, each color of the palette has its own lightness, so the series of a chart are easier to tell apart, above all with color blindness, and the red is red again instead of salmon.
+- UI: in the dark theme, the text of the buttons and of the selected options is dark, because white was hard to read on them.
 - UI: in the light theme, secondary text, statuses, and notices are darker, because they were hard to read on white.
 - UI: wide tables can be read on phones. The names stay in view while the rest scrolls, or each row becomes a list.
 - UI: tabs, sortable columns, sliders, and file boxes work with the keyboard and have a name for screen readers.

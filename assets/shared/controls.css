@@ -220,6 +220,11 @@ body.dark .lang-switcher::before {
   color: var(--clr-on-primary);
 }
 
+/* The thumb behind it is dark in the dark theme, unlike the other pressed buttons. */
+body.dark .lang-btn.active {
+  color: var(--clr-text);
+}
+
 body.dark .lang-btn:not(.active) {
   color: var(--clr-ui-text-muted);
 }
@@ -620,4 +625,20 @@ body.dark .lang-btn:not(.active) {
   .lang-switcher { width: 78px; }
   .lang-btn { grid-template-columns: 16px; }
   .lang-btn span:last-child { display: none; }
+}
+
+/* Link of the footer that shows the cookie banner again (cookie_settings.html): at the left of its row. */
+.cookie-settings {
+  margin-right: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--clr-primary);
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.cookie-settings:hover {
+  text-decoration: underline;
 }

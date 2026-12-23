@@ -1318,6 +1318,7 @@ button.shared-chart-legend-item {
   margin-top: .8rem;
   display: flex;
   justify-content: flex-end;
+  align-items: baseline;
   gap: .2rem .9rem;
   flex-wrap: wrap;
 }

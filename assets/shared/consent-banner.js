@@ -8,8 +8,12 @@
    Usage (after the gtag snippet):
      window.SharedConsentBanner.init();          // lang from <html lang>
      window.SharedConsentBanner.init({lang:'es'});
+     window.SharedConsentBanner.open();          // ask again, to change the choice
      window.SharedConsentBanner.reset();         // forget stored choice
      window.SharedConsentBanner.setLang('es');   // relabel (page shells call it)
+
+   An element with `data-cookie-settings` also asks again when it is pressed
+   (the footer has one, see cookie_settings.html).
 
    Choice persists in localStorage ('ga-consent': 'granted' | 'denied').
    While no choice is made (or on rejection) GA stays cookieless.
@@ -53,10 +57,18 @@
   }
 
   function applyChoice(value) {
-    if (value === 'granted') {
-      gtagSafe('consent', 'update', { analytics_storage: 'granted' });
-    }
-    // 'denied' needs no update: the page default is already denied.
+    gtagSafe('consent', 'update', { analytics_storage: value });
+    if (value === 'denied') deleteAnalyticsCookies();   // left from an earlier consent
+  }
+
+  function deleteAnalyticsCookies() {
+    document.cookie.split(';').forEach(function (cookie) {
+      var name = cookie.split('=')[0].trim();
+      if (!/^_ga(_|$)/.test(name)) return;
+      ['', '; domain=' + location.hostname].forEach(function (domain) {
+        document.cookie = name + '=; path=/; max-age=0' + domain;
+      });
+    });
   }
 
   function injectStyles() {
@@ -164,6 +176,16 @@
     }
   }
 
+  // open(): asks again, whatever the choice was. It stays as it was until a button is pressed.
+  function open() {
+    if (!bannerParts) showBanner((document.documentElement.lang || 'en').slice(0, 2));
+    bannerParts.reject.focus();
+  }
+
+  document.addEventListener('click', function (event) {
+    if (event.target.closest('[data-cookie-settings]')) open();
+  });
+
   // setLang(lang): used by page shells on load and on language switch.
   function setLang(lang) {
     shellLang = TEXTS[lang] ? lang : 'en';
@@ -172,6 +194,7 @@
 
   window.SharedConsentBanner = {
     init: init,
+    open: open,
     setLang: setLang,
     reset: function () {
       try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* noop */ }

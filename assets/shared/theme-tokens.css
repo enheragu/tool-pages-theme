@@ -111,14 +111,15 @@ body.dark,
 html.dark body {
   color-scheme: dark;
 
-  /* Dark step of the brand hues (same hue and chroma, OKLab L 0.74) so marks keep >= 3:1 on the dark surface */
-  --pal-gray: #94b2b2;
-  --pal-blue: #58b1ff;
-  --pal-amber: #e19b0f;
-  --pal-cyan: #1dc0d1;
-  --pal-green: #86bf33;
-  --pal-red: #fe7f74;
-  --pal-purple: #d690c5;
+  /* Dark step of the brand hues: same hue and chroma, and a lightness of its own for each color (OKLab L 0.66 to 0.84),
+     so that they are also told apart with color blindness. All of them have at least 5:1 on the dark surface. */
+  --pal-gray: #97b5b5;
+  --pal-blue: #55aefc;
+  --pal-amber: #e59e09;
+  --pal-cyan: #51e1f2;
+  --pal-green: #a5e059;
+  --pal-red: #fe433f;
+  --pal-purple: #bc78ac;
   --ink-l: 1;
   --mix-muted-gray-dark: 52%;
   --mix-segmented-surface-dark: 74%;
@@ -131,6 +132,7 @@ html.dark body {
   --clr-surface: #161b22;
   --clr-border: #30363d;
   --clr-text: #e6edf3;
+  --clr-on-primary: #0d1117;   /* the colors are light here, and white could not be read on them */
   --clr-muted: color-mix(in oklab, var(--pal-gray) var(--mix-muted-gray-dark), white);
   --clr-segmented-hover: color-mix(in oklab, var(--clr-surface) var(--mix-segmented-surface-dark), white);
   --clr-danger-border-soft: color-mix(in oklab, var(--clr-danger) var(--mix-danger-border-soft), var(--clr-border));
@@ -167,6 +169,7 @@ html.dark body {
   --clr-surface: #ffffff;
   --clr-border: #dde1e7;
   --clr-text: #3a4658;
+  --clr-on-primary: #ffffff;
   --clr-muted: oklch(from var(--pal-gray) min(l, var(--ink-l)) c h);
   --clr-segmented-hover: color-mix(in oklab, var(--clr-surface) var(--mix-segmented-surface), var(--clr-border));
   --clr-danger-border-soft: color-mix(in oklab, var(--clr-danger) var(--mix-danger-border-soft), var(--clr-border));

@@ -389,7 +389,7 @@
   width: 0.9rem;
   height: 0.9rem;
   border-radius: 50%;
-  background: var(--clr-on-primary);
+  background: #fff;
   transition: transform 0.18s;
 }
 .shared-switch__input:checked ~ .shared-switch__track {
