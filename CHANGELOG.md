@@ -26,6 +26,7 @@ maintenance updates, including text and style polish that does not change behavi
 - Bugfix: some pages opened in the dark theme with the theme switch and the language selector as in the light one, until the first click.
 - Feature: the footer has a link to change the choice about cookies, which could not be changed once made. Rejecting them also deletes the ones already stored.
 - UI: in the dark theme, each color of the palette has its own lightness, so the series of a chart are easier to tell apart, above all with color blindness, and the red is red again instead of salmon.
+- UI: the color picker offers the colors of the current palette, and the bar of the phone browser takes its blue.
 - UI: in the dark theme, the text of the buttons and of the selected options is dark, because white was hard to read on them.
 - UI: in the light theme, secondary text, statuses, and notices are darker, because they were hard to read on white.
 - UI: wide tables can be read on phones. The names stay in view while the rest scrolls, or each row becomes a list.

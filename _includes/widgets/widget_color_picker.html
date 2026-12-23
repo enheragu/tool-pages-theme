@@ -1,9 +1,9 @@
 {% comment %}
   Window to choose a color, one per page. SharedColorPicker (color-picker.js, `with_color_picker: true`) works it.
   Params:
-    palette   — colors to choose at once, as in '#58A6FF,#3FB950' (optional: white, black, and four of the data)
+    palette   — colors to choose at once, as in '#0171BA,#78B01C' (optional: white, black, and four of the data)
 {% endcomment %}
-{% assign palette = include.palette | default: '#FFFFFF,#000000,#58A6FF,#3FB950,#D29922,#F85149' | split: ',' %}
+{% assign palette = include.palette | default: '#FFFFFF,#000000,#0171BA,#78B01C,#F6AE2D,#F23535' | split: ',' %}
 <dialog id="shared-color-picker-dialog" class="panel custom-color-modal">
   <div class="panel-header subpanel-header">
     <h2 id="shared-cp-title" class="shared-panel-title">Choose a color</h2>

@@ -100,8 +100,8 @@
       '  background: transparent; color: var(--clr-text, #e6edf3);',
       '}',
       '.shared-consent-banner button.accept {',
-      '  background: var(--clr-primary, #58a6ff);',
-      '  border-color: var(--clr-primary, #58a6ff);',
+      '  background: var(--clr-primary, #55aefc);',
+      '  border-color: var(--clr-primary, #55aefc);',
       '  color: var(--clr-bg, #0d1117);',
       '}',
       '.shared-consent-banner button:hover { filter: brightness(1.1); }'

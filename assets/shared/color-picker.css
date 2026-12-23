@@ -157,7 +157,7 @@
   height: 14px;
   border-radius: 50%;
   border: 2px solid white;
-  background: var(--clr-primary, #58a6ff);
+  background: var(--clr-primary, #0171ba);
   box-shadow: var(--shadow-thumb-ring, 0 0 0 1px rgba(0,0,0,.4));
   cursor: pointer;
 }
@@ -167,7 +167,7 @@
   height: 14px;
   border-radius: 50%;
   border: 2px solid white;
-  background: var(--clr-primary, #58a6ff);
+  background: var(--clr-primary, #0171ba);
   box-shadow: var(--shadow-thumb-ring, 0 0 0 1px rgba(0,0,0,.4));
   cursor: pointer;
 }
@@ -275,7 +275,7 @@
   height: 14px;
   border-radius: 50%;
   border: 2px solid white;
-  background: var(--clr-primary, #58a6ff);
+  background: var(--clr-primary, #0171ba);
   box-shadow: var(--shadow-thumb-ring, 0 0 0 1px rgba(0,0,0,.4));
   cursor: pointer;
 }
@@ -285,7 +285,7 @@
   height: 14px;
   border-radius: 50%;
   border: 2px solid white;
-  background: var(--clr-primary, #58a6ff);
+  background: var(--clr-primary, #0171ba);
   box-shadow: var(--shadow-thumb-ring, 0 0 0 1px rgba(0,0,0,.4));
   cursor: pointer;
 }

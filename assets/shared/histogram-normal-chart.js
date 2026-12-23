@@ -129,7 +129,7 @@
 
     groups.forEach(function (g) {
       var scores = (Array.isArray(g.scores) ? g.scores : []).filter(Number.isFinite);
-      var color = g.color || '#58a6ff';
+      var color = g.color || '#0171ba';
       var label = g.label || 'Group';
       var freq = new Array(maxScore + 1).fill(0);
       scores.forEach(function (s) {

@@ -165,15 +165,15 @@
 .shared-range-control {
   --range-track-bg: linear-gradient(
     90deg,
-    color-mix(in oklab, var(--clr-data-blue, #58a6ff) 22%, var(--clr-surface)) 0%,
-    color-mix(in oklab, var(--clr-data-blue, #58a6ff) 48%, var(--clr-surface)) 52%,
-    color-mix(in oklab, var(--clr-primary) 55%, var(--clr-data-blue, #58a6ff)) 100%
+    color-mix(in oklab, var(--clr-data-blue, #0171ba) 22%, var(--clr-surface)) 0%,
+    color-mix(in oklab, var(--clr-data-blue, #0171ba) 48%, var(--clr-surface)) 52%,
+    color-mix(in oklab, var(--clr-primary) 55%, var(--clr-data-blue, #0171ba)) 100%
   );
-  --range-track-border: color-mix(in oklab, var(--clr-data-blue, #58a6ff) 45%, var(--clr-border));
+  --range-track-border: color-mix(in oklab, var(--clr-data-blue, #0171ba) 45%, var(--clr-border));
   --range-thumb-bg: color-mix(in oklab, var(--clr-primary) 78%, white);
-  --range-thumb-border: color-mix(in oklab, var(--clr-data-blue, #58a6ff) 66%, var(--clr-border));
-  --range-focus-outline: color-mix(in oklab, var(--clr-data-blue, #58a6ff) 58%, transparent);
-  --range-value-color: color-mix(in oklab, var(--clr-data-blue, #58a6ff) 52%, var(--clr-text));
+  --range-thumb-border: color-mix(in oklab, var(--clr-data-blue, #0171ba) 66%, var(--clr-border));
+  --range-focus-outline: color-mix(in oklab, var(--clr-data-blue, #0171ba) 58%, transparent);
+  --range-value-color: color-mix(in oklab, var(--clr-data-blue, #0171ba) 52%, var(--clr-text));
   display: grid;
   gap: 6px;
   margin: 0;
