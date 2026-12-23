@@ -1,11 +1,12 @@
+{% comment %} Title of the page, under the name of its site if it is a tool, and the theme and language switches. {% endcomment %}
 <header>
   <div class="header-inner">
     <div>
-      {% if include.supertitle %}
-      <p class="header-supertitle">{{ include.supertitle }}</p>
+      {% if page_tool %}
+      <p class="header-supertitle">{{ site.title }}</p>
       {% endif %}
-      <h1 class="shared-page-title"{% if include.title_id %} id="{{ include.title_id }}"{% endif %}{% if include.title_i18n_key %} data-i18n="{{ include.title_i18n_key }}"{% endif %}>{{ include.title }}</h1>
-      <p class="subtitle"{% if include.subtitle_id %} id="{{ include.subtitle_id }}"{% endif %}{% if include.subtitle_i18n_key %} data-i18n="{{ include.subtitle_i18n_key }}"{% endif %}>{{ include.subtitle }}</p>
+      <h1 class="shared-page-title" id="site-title">{{ page_title }}</h1>
+      <p class="subtitle" id="site-subtitle"{% if page.header_subtitle_es %} data-es="{{ page.header_subtitle_es | escape }}"{% else %} data-i18n="{{ page.header_subtitle_i18n_key | default: 'subtitle' }}"{% endif %}>{{ page.header_subtitle }}</p>
     </div>
     <div class="header-controls">
       <div data-theme-toggle-host></div>

@@ -1,0 +1,15 @@
+{% comment %}
+  On/off option: a switch and its name. The page listens to the `change` of the input, as in any checkbox.
+  Params:
+    label_text      — name of the option (required)
+    input_id        — id of the <input> (required, except in a <template>)
+    label_id        — id of the name (optional)
+    label_i18n_key  — data-i18n key of the name (optional)
+    checked         — true to start on (optional)
+    switch_class    — extra class (optional)
+{% endcomment %}
+<label class="shared-switch{% if include.switch_class %} {{ include.switch_class }}{% endif %}">
+  <input{% if include.input_id %} id="{{ include.input_id }}"{% endif %} class="shared-switch__input" type="checkbox" role="switch"{% if include.checked %} checked{% endif %}>
+  <span class="shared-switch__track"></span>
+  <span{% if include.label_id %} id="{{ include.label_id }}"{% endif %}{% if include.label_i18n_key %} data-i18n="{{ include.label_i18n_key }}"{% endif %}>{{ include.label_text }}</span>
+</label>

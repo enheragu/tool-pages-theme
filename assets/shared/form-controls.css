@@ -1,3 +1,105 @@
+/* Fields of a form: name, control, and an optional hint under it.
+
+     <div class="shared-field-grid">
+       <div class="shared-field"><label for="n">Name</label><input id="n" type="number"><p class="hint">…</p></div>
+       <div class="shared-field shared-field--wide">…</div>
+     </div>
+
+   Two per row, and one in narrow boxes or with `--wide`. The names, the controls, and the hints of a row line up even
+   if one of them takes more lines than the others. A field also works out of the grid. */
+.shared-field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 .7rem;
+}
+
+.shared-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  min-width: 0;
+}
+
+.shared-field-grid > .shared-field {
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+}
+
+.shared-field-grid > .shared-field:nth-child(n + 3),
+.shared-field-grid > .shared-field--wide:nth-child(n + 2) {
+  margin-top: .6rem;
+}
+
+.shared-field--wide {
+  grid-column: 1 / -1;
+}
+
+.shared-field > label {
+  align-self: end;
+}
+
+.shared-field > .hint {
+  margin: .22rem 0 0;
+}
+
+.shared-field > :is(input, select, textarea) {
+  width: 100%;
+}
+
+:is(.shared-field, .shared-field-grid) > :is(input, textarea),
+.shared-text-field {
+  min-height: 34px;
+  padding: .4rem .6rem;
+  font-size: var(--txt-md);
+}
+
+.shared-field input[type='number'] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.shared-field input[type='number']::-webkit-outer-spin-button,
+.shared-field input[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+@media (max-width: 31.25em) {
+  .shared-field-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .shared-field-grid > .shared-field:nth-child(n + 2) {
+    margin-top: .6rem;
+  }
+}
+
+/* Name of a block inside a panel (.panel-block). */
+.shared-block-label {
+  display: block;
+  margin: 0 0 .4rem;
+  font-size: var(--txt-sm-plus);
+  font-weight: var(--txt-w-bold);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--clr-primary);
+}
+
+/* Button that runs the tool, what the tool says about it, and the buttons that save the results
+   (widgets/widget_run_block.html). */
+:is(.shared-field, .shared-field-grid) + .shared-run-block {
+  margin-top: .7rem;
+}
+
+.shared-run-row {
+  display: flex;
+  gap: .5rem;
+}
+
+.shared-run-row > .btn-primary {
+  flex: 1 1 auto;
+}
+
 .stepper {
   display: grid;
   grid-template-columns: 34px 1fr 34px;
@@ -48,23 +150,19 @@
   outline: none;
 }
 
-.shared-range-control,
-.range-control,
-.slider-control {
-  --range-track-bg: color-mix(in oklab, var(--clr-border) 76%, var(--clr-surface));
-  --range-track-border: color-mix(in oklab, var(--clr-border) 82%, transparent);
-  --range-thumb-bg: var(--clr-primary);
-  --range-thumb-border: color-mix(in oklab, var(--clr-primary) 65%, var(--clr-border));
-  --range-focus-outline: color-mix(in oklab, var(--clr-primary) 62%, transparent);
-  --range-value-color: var(--clr-text);
-  display: grid;
-  gap: 6px;
-  margin: 0;
+/* The box is the field: it shows the focus of the input. The buttons draw theirs inside, or it would be cut. */
+.stepper:has(input:focus-visible) {
+  border-color: var(--clr-primary);
+  box-shadow: 0 0 0 2px var(--clr-ui-focus-ring);
 }
 
-.range-skin-vivid .shared-range-control,
-.range-skin-vivid .range-control,
-.slider-skin-vivid .slider-control {
+.stepper .btn-stepper:focus-visible {
+  outline: 2px solid var(--clr-primary);
+  outline-offset: -2px;
+}
+
+/* Slider with its name and its value over it (widgets/widget_range_control.html). */
+.shared-range-control {
   --range-track-bg: linear-gradient(
     90deg,
     color-mix(in oklab, var(--clr-data-blue, #58a6ff) 22%, var(--clr-surface)) 0%,
@@ -76,10 +174,23 @@
   --range-thumb-border: color-mix(in oklab, var(--clr-data-blue, #58a6ff) 66%, var(--clr-border));
   --range-focus-outline: color-mix(in oklab, var(--clr-data-blue, #58a6ff) 58%, transparent);
   --range-value-color: color-mix(in oklab, var(--clr-data-blue, #58a6ff) 52%, var(--clr-text));
+  display: grid;
+  gap: 6px;
+  margin: 0;
 }
 
-.shared-range-label-row,
-.slider-label-row {
+/* Sliders of a box, side by side while they fit. */
+.shared-range-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: .75rem 1.5rem;
+}
+
+.hint + .shared-range-grid {
+  margin-top: .75rem;
+}
+
+.shared-range-label-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -89,8 +200,7 @@
   color: var(--clr-muted);
 }
 
-.shared-range-value,
-.slider-value {
+.shared-range-value {
   min-width: 3ch;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -98,8 +208,7 @@
   font-size: var(--txt-sm-plus, .82rem);
 }
 
-.shared-range-control input[type='range'],
-.slider-control input[type='range'] {
+.shared-range-control input[type='range'] {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
@@ -110,8 +219,7 @@
   outline: none;
 }
 
-.shared-range-control input[type='range']::-webkit-slider-thumb,
-.slider-control input[type='range']::-webkit-slider-thumb {
+.shared-range-control input[type='range']::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
   width: 16px;
@@ -123,8 +231,7 @@
   cursor: pointer;
 }
 
-.shared-range-control input[type='range']::-moz-range-thumb,
-.slider-control input[type='range']::-moz-range-thumb {
+.shared-range-control input[type='range']::-moz-range-thumb {
   width: 16px;
   height: 16px;
   border-radius: 50%;
@@ -134,26 +241,18 @@
   cursor: pointer;
 }
 
-.shared-range-control input[type='range']:focus-visible,
-.slider-control input[type='range']:focus-visible {
+.shared-range-control input[type='range']:focus-visible {
   outline: 2px solid var(--range-focus-outline);
   outline-offset: 3px;
 }
 
-.shared-range-control input[type='range']:disabled,
-.slider-control input[type='range']:disabled {
-  opacity: .55;
+.shared-range-control input[type='range']:disabled {
+  opacity: .7;
+  filter: saturate(.58) brightness(.9);
   cursor: not-allowed;
 }
 
-.range-skin-vivid .shared-range-control input[type='range']:disabled,
-.range-skin-vivid .range-control input[type='range']:disabled,
-.slider-skin-vivid .slider-control input[type='range']:disabled {
-  opacity: .7;
-  filter: saturate(.58) brightness(.9);
-}
-
-/* ── Double-thumb range modifier ── */
+/* ── Slider with two thumbs (widgets/widget_range_double.html) ── */
 
 .shared-range-control.range-double {
   gap: 4px;
@@ -164,6 +263,8 @@
   height: 16px;
   display: flex;
   align-items: center;
+  cursor: pointer;
+  touch-action: pan-y;
 }
 
 /* Visible track bar */
@@ -208,7 +309,7 @@
   pointer-events: none;
 }
 
-/* Pointer events handled entirely by JS on the track container */
+/* The script works both thumbs from the track. */
 
 .range-double-track input[type='range']::-webkit-slider-thumb {
   -webkit-appearance: none;
@@ -252,8 +353,10 @@
 /* ── Switch / toggle ──────────────────────────────────────────────────────
    Pill switch wrapping a visually-hidden checkbox: the track turns primary
    when checked and the knob slides. For on/off options (equalization, log
-   scale, …). Position it with your own modifier class on the label. */
+   scale, …), written with widgets/widget_switch.html. Position it with your
+   own modifier class on the label. */
 .shared-switch {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
@@ -294,4 +397,12 @@
 }
 .shared-switch__input:checked ~ .shared-switch__track::after {
   transform: translateX(1rem);
+}
+.shared-switch__input:focus-visible ~ .shared-switch__track {
+  outline: 2px solid var(--clr-primary);
+  outline-offset: 2px;
+}
+.shared-switch__input:disabled ~ * {
+  opacity: .55;
+  cursor: not-allowed;
 }

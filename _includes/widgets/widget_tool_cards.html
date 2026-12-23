@@ -1,0 +1,32 @@
+{% comment %}
+  Cards of the tools of a site, for its landing page. Needs `with_landing_shell: true`.
+  Every tool is written only once, in the _config.yml of the site, and from that list come these cards, the menu
+  (tool_shared_scripts.html), the sitemap (_layouts/tool_sitemap.xml), and the name of the site over the title of each
+  tool (tool_header.html):
+
+    tools_title_en: ML variance analysis      # heading of the tools in the menu ('Tools' by default)
+    tools_title_es: Análisis de varianza ML
+    tools:                                     # in the order of the page and of the menu
+      - path: /model-inspector/                # folder of the tool, after the address of the site
+        name: Model & Data Inspector
+        text_en: "What the tool is for."
+        text_es: "Para qué sirve la herramienta."
+        status: wip                            # optional: marks the card as unfinished
+    about_path: /about/                        # optional: page "About" of the site
+
+  The picture of each card is the assets/og-image-light.svg of the tool and, on dark pages, its assets/og-image.svg.
+{% endcomment %}
+{% include tool_address.html %}
+<div class="tools-grid">
+  {% for _tool in site.tools %}
+  {% assign _tool_url = site_base | append: _tool.path %}
+  <a class="tool-card" href="{{ _tool_url }}" data-keep-lang>
+    <img class="tool-cover tool-cover--light" src="{{ _tool_url }}assets/og-image-light.svg" alt="" loading="lazy">
+    <img class="tool-cover tool-cover--dark" src="{{ _tool_url }}assets/og-image.svg" alt="" loading="lazy">
+    <div class="tool-content">
+      <h3 class="tool-title">{{ _tool.name }}{% if _tool.status == 'wip' %}<span class="tool-status-badge">WIP</span>{% endif %}</h3>
+      <p class="tool-desc" data-es="{{ _tool.text_es | default: _tool.text_en | escape }}">{{ _tool.text_en }}</p>
+    </div>
+  </a>
+  {% endfor %}
+</div>

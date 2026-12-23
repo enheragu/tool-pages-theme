@@ -17,15 +17,6 @@
   border-bottom: 1px solid var(--clr-border);
 }
 
-.selector-block--bleed {
-  --selector-frame-bleed: 0px;
-  position: relative;
-  left: calc(-1 * var(--selector-frame-bleed));
-  width: calc(100% + (2 * var(--selector-frame-bleed)));
-  padding-inline: 1rem;
-  box-sizing: border-box;
-}
-
 .checkbox-list {
   display: flex;
   flex-direction: column;
@@ -46,11 +37,6 @@
 .checkbox-list--countries .shared-checkbox-item:hover,
 .checkbox-list--models .shared-checkbox-item:hover {
   background: color-mix(in oklab, var(--clr-primary) 10%, transparent);
-}
-
-.checkbox-list--countries .shared-checkbox-item--disabled,
-.checkbox-list--models .shared-checkbox-item--disabled {
-  opacity: .75;
 }
 
 .checkbox-list--countries .cb-idx,
@@ -78,8 +64,9 @@
   min-width: 0;
 }
 
-.checkbox-list--countries .cb-meta-chip,
-.checkbox-list--models .cb-meta-chip {
+/* `:where` keeps these two rules at the weight of one class, so that a tool can color a chip with a class of
+   its own (the income and HDI chips of C-NRSBTool). */
+:where(.checkbox-list--countries, .checkbox-list--models) .cb-meta-chip {
   white-space: nowrap;
   font-size: var(--txt-xs);
   color: var(--txt-muted, var(--clr-muted));
@@ -89,15 +76,43 @@
   background: color-mix(in oklab, var(--clr-border) 34%, transparent);
 }
 
-.checkbox-list--countries .cb-meta-chip--subtle,
-.checkbox-list--models .cb-meta-chip--subtle {
-  opacity: .9;
+/* Second line for the chips, so that the name has the whole row: always with `--stacked` (long names),
+   and in a list of models narrower than 24rem (phones, side columns). Names of countries are short: theirs stay on
+   the same line, and a long one takes two. */
+.checkbox-list--stacked .shared-checkbox-item {
+  grid-template-columns: 2.2ch auto minmax(0, 1fr);
 }
 
-.checkbox-list--countries .cb-meta-chip--warning,
-.checkbox-list--models .cb-meta-chip--warning {
-  color: var(--clr-danger);
-  background: color-mix(in oklab, var(--clr-danger) 20%, transparent);
+.checkbox-list--stacked .cb-name {
+  white-space: normal;
+}
+
+.checkbox-list--stacked .cb-meta-wrap {
+  grid-column: 3;
+  justify-content: flex-start;
+}
+
+.checkbox-list--countries .cb-name {
+  white-space: normal;
+}
+
+.checkbox-list--models {
+  container-type: inline-size;
+}
+
+@container (max-width: 24rem) {
+  .checkbox-list--models .shared-checkbox-item {
+    grid-template-columns: 2.2ch auto minmax(0, 1fr);
+  }
+
+  .checkbox-list--models .cb-name {
+    white-space: normal;
+  }
+
+  .checkbox-list--models .cb-meta-wrap {
+    grid-column: 3;
+    justify-content: flex-start;
+  }
 }
 
 .cb-stat-symbol {

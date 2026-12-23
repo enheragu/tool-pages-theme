@@ -1,37 +1,6 @@
-{% assign shared_base = site.shared_assets_base | default: '/assets/shared' %}
-<link rel="stylesheet" href="{{ shared_base }}/theme-tokens.css" onerror="this.onerror=null;this.href='https://enheragu.github.io/assets/shared/theme-tokens.css';">
-<link rel="stylesheet" href="{{ shared_base }}/app-shell.css" onerror="this.onerror=null;this.href='https://enheragu.github.io/assets/shared/app-shell.css';">
-<link rel="stylesheet" href="{{ shared_base }}/modal-primitives.css" onerror="this.onerror=null;this.href='https://enheragu.github.io/assets/shared/modal-primitives.css';">
-<link rel="stylesheet" href="{{ shared_base }}/publication-ui.css" onerror="this.onerror=null;this.href='https://enheragu.github.io/assets/shared/publication-ui.css';">
-<link rel="stylesheet" href="{{ shared_base }}/form-controls.css" onerror="this.onerror=null;this.href='https://enheragu.github.io/assets/shared/form-controls.css';">
-<link rel="stylesheet" href="{{ shared_base }}/controls.css" onerror="this.onerror=null;this.href='https://enheragu.github.io/assets/shared/controls.css';">
-{% if page.with_landing_shell %}
-<link rel="stylesheet" href="{{ shared_base }}/landing-shell.css" onerror="this.onerror=null;this.href='https://enheragu.github.io/assets/shared/landing-shell.css';">
-{% endif %}
-{% if site.funding %}
-<link rel="stylesheet" href="{{ shared_base }}/funding.css" onerror="this.onerror=null;this.href='https://enheragu.github.io/assets/shared/funding.css';">
-{% endif %}
-{% if page.with_about_page %}
-<link rel="stylesheet" href="{{ shared_base }}/about-page.css" onerror="this.onerror=null;this.href='https://enheragu.github.io/assets/shared/about-page.css';">
-{% endif %}
-{% if page.with_lightbox_stage %}
-<link rel="stylesheet" href="{{ shared_base }}/lightbox-stage.css" onerror="this.onerror=null;this.href='https://enheragu.github.io/assets/shared/lightbox-stage.css';">
-{% endif %}
-{% if page.with_analysis_panels %}
-<link rel="stylesheet" href="{{ shared_base }}/analysis-panels.css" onerror="this.onerror=null;this.href='https://enheragu.github.io/assets/shared/analysis-panels.css';">
-{% endif %}
-{% if page.with_tools_nav %}
-<link rel="stylesheet" href="{{ shared_base }}/tools-nav.css" onerror="this.onerror=null;this.href='https://enheragu.github.io/assets/shared/tools-nav.css';">
-{% endif %}
-{% if page.with_checkbox_list %}
-<link rel="stylesheet" href="{{ shared_base }}/checkbox-list.css" onerror="this.onerror=null;this.href='https://enheragu.github.io/assets/shared/checkbox-list.css';">
-{% endif %}
-{% if page.with_color_picker %}
-<link rel="stylesheet" href="{{ shared_base }}/color-picker.css" onerror="this.onerror=null;this.href='https://enheragu.github.io/assets/shared/color-picker.css';">
-{% endif %}
-{% if page.with_drop_zone %}
-<link rel="stylesheet" href="{{ shared_base }}/drop-zone.css" onerror="this.onerror=null;this.href='https://enheragu.github.io/assets/shared/drop-zone.css';">
-{% endif %}
-{% if page.with_progress_bar %}
-<link rel="stylesheet" href="{{ shared_base }}/progress-bar.css" onerror="this.onerror=null;this.href='https://enheragu.github.io/assets/shared/progress-bar.css';">
-{% endif %}
+{% comment %} Styles of the theme: those of every page, and those of the pieces that this one uses (tool_pieces.html). {% endcomment %}
+{% assign _css = 'theme-tokens.css typography-scale.css typography-primitives.css app-shell.css modal-primitives.css publication-ui.css form-controls.css controls.css tools-nav.css' | split: ' ' %}
+{% if site.funding %}{% assign _css = _css | push: 'funding.css' %}{% endif %}
+{% assign _css = _css | concat: piece_files %}
+{% for _file in _css %}{% if _file contains '.css' %}
+{% include load_file.html file=_file theme=true %}{% endif %}{% endfor %}

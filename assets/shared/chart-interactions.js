@@ -1,3 +1,19 @@
+/*
+ * SharedChartInteractions – zoom and pan of a Chart.js chart, and opening its window by clicking on it. Needs
+ * `with_chart_interactions: true`.
+ *
+ *   SharedChartInteractions.attach({
+ *     canvas,
+ *     getChart: () => chart,      // the current one: a chart may be drawn again on the same canvas
+ *     defaults: { xMin, xMax, yMin, yMax, mode },   // view that a double click brings back, and limits of the zoom.
+ *                                 // mode: 'x' or 'y' for one axis only
+ *     onActivate: () => { … },    // click on the plot, or Enter
+ *     readonly: true,             // neither zoom nor pan: for a chart of the page, which opens in a window
+ *   });
+ *   SharedChartInteractions.detach(canvas);
+ *
+ * createWindow(…) is described where it is defined.
+ */
 (function () {
   function isInsideChartArea(event, chart, canvas) {
     if (!event || !chart || !chart.chartArea || !canvas) return false;
@@ -64,66 +80,6 @@
     return { min: nextMin, max: nextMax };
   }
 
-  function interpolateNumericLabels(labels, rawIndex) {
-    if (!Array.isArray(labels) || !labels.length) return NaN;
-    const last = labels.length - 1;
-    const index = Math.max(0, Math.min(last, Number(rawIndex)));
-    const lo = Math.floor(index);
-    const hi = Math.min(last, Math.ceil(index));
-    const loVal = Number(labels[lo]);
-    const hiVal = Number(labels[hi]);
-    if (!Number.isFinite(loVal) || !Number.isFinite(hiVal)) return NaN;
-    if (hi === lo) return loVal;
-    const t = index - lo;
-    return loVal + (hiVal - loVal) * t;
-  }
-
-  function estimateLocalStep(labels, rawIndex) {
-    if (!Array.isArray(labels) || labels.length < 2) return NaN;
-    const last = labels.length - 1;
-    const index = Math.max(0, Math.min(last, Number(rawIndex)));
-    const i = Math.floor(index);
-    const prev = Math.max(0, i - 1);
-    const next = Math.min(last, i + 1);
-
-    const left = Number(labels[i]) - Number(labels[prev]);
-    const right = Number(labels[next]) - Number(labels[i]);
-
-    if (Number.isFinite(left) && Math.abs(left) > 0 && Number.isFinite(right) && Math.abs(right) > 0) {
-      return (Math.abs(left) + Math.abs(right)) * 0.5;
-    }
-    if (Number.isFinite(right) && Math.abs(right) > 0) return Math.abs(right);
-    if (Number.isFinite(left) && Math.abs(left) > 0) return Math.abs(left);
-    return NaN;
-  }
-
-  function syncLinkedXAxis(chart, sourceAxisId, targetAxisId) {
-    const sourceId = String(sourceAxisId || 'x');
-    const targetId = String(targetAxisId || 'xLine');
-    if (!chart || !chart.options || !chart.options.scales) return;
-
-    const sourceScale = chart.scales?.[sourceId];
-    const targetScaleCfg = chart.options.scales[targetId];
-    if (!sourceScale || sourceScale.type !== 'category' || !targetScaleCfg) return;
-
-    const labels = chart.data?.labels;
-    const centerMin = interpolateNumericLabels(labels, sourceScale.min);
-    const centerMax = interpolateNumericLabels(labels, sourceScale.max);
-    if (!Number.isFinite(centerMin) || !Number.isFinite(centerMax) || centerMax <= centerMin) return;
-
-    const stepMin = estimateLocalStep(labels, sourceScale.min);
-    const stepMax = estimateLocalStep(labels, sourceScale.max);
-    const halfMin = Number.isFinite(stepMin) && stepMin > 0 ? stepMin * 0.5 : 0;
-    const halfMax = Number.isFinite(stepMax) && stepMax > 0 ? stepMax * 0.5 : 0;
-
-    const nextMin = centerMin - halfMin;
-    const nextMax = centerMax + halfMax;
-    if (!Number.isFinite(nextMin) || !Number.isFinite(nextMax) || nextMax <= nextMin) return;
-
-    targetScaleCfg.min = nextMin;
-    targetScaleCfg.max = nextMax;
-  }
-
   function attach(options) {
     const { canvas, getChart, defaults, onActivate, readonly } = options || {};
     if (!canvas || typeof getChart !== 'function') return;
@@ -151,10 +107,6 @@
         chart.options.scales.x.min = defaults.xMin;
         chart.options.scales.x.max = defaults.xMax;
       }
-      if (defaults.mode !== 'y' && chart.options.scales?.xLine && Number.isFinite(defaults.xLineMin) && Number.isFinite(defaults.xLineMax)) {
-        chart.options.scales.xLine.min = defaults.xLineMin;
-        chart.options.scales.xLine.max = defaults.xLineMax;
-      }
       if (defaults.mode !== 'x' && chart.options.scales?.y) {
         if (Number.isFinite(defaults.yMin)) {
           chart.options.scales.y.min = defaults.yMin;
@@ -166,9 +118,6 @@
         } else {
           delete chart.options.scales.y.max;
         }
-      }
-      if (!(Number.isFinite(defaults.xLineMin) && Number.isFinite(defaults.xLineMax))) {
-        syncLinkedXAxis(chart, defaults.linkedXSourceAxisId, defaults.linkedXTargetAxisId);
       }
       chart.update('none');
     };
@@ -186,7 +135,6 @@
           const nextX = clampedPanRange(Number(xScale.min) + dValX, Number(xScale.max) + dValX, defaults?.xMin, defaults?.xMax);
           chart.options.scales.x.min = nextX.min;
           chart.options.scales.x.max = nextX.max;
-          syncLinkedXAxis(chart, defaults?.linkedXSourceAxisId, defaults?.linkedXTargetAxisId);
         }
       }
 
@@ -216,7 +164,6 @@
         const nextX = nextScaleRange(xScale, factor, e.offsetX, defaults?.xMin, defaults?.xMax);
         chart.options.scales.x.min = nextX.min;
         chart.options.scales.x.max = nextX.max;
-        syncLinkedXAxis(chart, defaults?.linkedXSourceAxisId, defaults?.linkedXTargetAxisId);
       }
       if (defaults?.mode !== 'x' && yScale) {
         const nextY = nextScaleRange(yScale, factor, e.offsetY, defaults?.yMin, defaults?.yMax);
@@ -329,7 +276,6 @@
           const nextX = nextScaleRange(xScale, factor, centerX, defaults?.xMin, defaults?.xMax);
           chart.options.scales.x.min = nextX.min;
           chart.options.scales.x.max = nextX.max;
-          syncLinkedXAxis(chart, defaults?.linkedXSourceAxisId, defaults?.linkedXTargetAxisId);
         }
 
         if (defaults?.mode !== 'x' && yScale) {
@@ -413,13 +359,78 @@
     delete canvas._sharedChartInteractionHandlers;
   }
 
+  // The window that shows a chart of the page bigger, with zoom and with its legend out of the canvas
+  // (widgets/widget_modal.html with `canvas_id`). One is enough for every chart of the page: whoever asks for it again
+  // gets the same.
+  //   const chartWindow = SharedChartInteractions.createWindow('chart-modal-overlay');
+  //   chartWindow.open({
+  //     title: () => t('hist_title'),
+  //     draw: canvas => new Chart(canvas, …),
+  //     zoom: 'x',             // optional: only sideways, as in the charts of bars. 'xy' by default
+  //     onClose: () => {},     // optional
+  //   });
+  // It draws the chart again when the language of the page changes. For the theme or for new data, the page calls
+  // chartWindow.redraw(), which does nothing while the window is closed.
+  // In a window with several canvases, `draw` gets all of them and returns a list of charts, with one legend for all.
+  function createWindow(overlayId) {
+    const overlay = document.getElementById(overlayId);
+    if (overlay._chartWindow) return overlay._chartWindow;
+    const title = overlay.querySelector('.chart-modal-head h3');
+    const canvases = [...overlay.querySelectorAll('canvas')];
+    const legend = overlay.querySelector('.shared-chart-legend');
+    let view = null;
+    let charts = [];
+
+    // Zoom and pan stay within what the chart shows at first, and a double click goes back to it. In a chart of bars they
+    // only go sideways: the bars keep their foot on the axis.
+    function startLimits(chart) {
+      const { x, y } = chart.scales;
+      const mode = view.zoom || (chart.config.type === 'bar' ? 'x' : 'xy');
+      return { xMin: x?.min, xMax: x?.max, yMin: y?.min, yMax: y?.max, mode };
+    }
+
+    function clear() {
+      canvases.forEach((canvas) => {
+        detach(canvas);
+        window.SharedChartLegend?.setEmptyNote(canvas, '');
+      });
+      charts.forEach((chart) => chart.destroy());
+      charts = [];
+    }
+
+    function redraw() {
+      if (!view) return;
+      clear();
+      title.textContent = view.title();
+      charts = [].concat(view.draw(...canvases) || []);
+      if (legend) window.SharedChartLegend.renderLegend(legend, charts);
+      charts.forEach((chart) => attach({ canvas: chart.canvas, getChart: () => chart, defaults: startLimits(chart) }));
+    }
+
+    function open(nextView) {
+      view = nextView;
+      overlay.classList.remove('hidden');
+      redraw();
+    }
+
+    function close() {
+      if (!view) return;
+      const { onClose } = view;
+      view = null;
+      overlay.classList.add('hidden');
+      clear();
+      if (onClose) onClose();
+    }
+
+    overlay.querySelector('[data-modal-close]').addEventListener('click', close);
+    window.SharedUiCore?.onLangChange(redraw);
+    overlay._chartWindow = { open, close, redraw, isOpen: () => view !== null };
+    return overlay._chartWindow;
+  }
+
   window.SharedChartInteractions = {
     attach,
     detach,
-    isInsideChartArea,
-    touchDistance,
-    clampedPanRange,
-    nextScaleRange,
-    syncLinkedXAxis,
+    createWindow,
   };
 })();

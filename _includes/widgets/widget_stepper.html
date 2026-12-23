@@ -1,0 +1,26 @@
+{% comment %}
+  Numeric field between a − and a + button. ui-core.js moves the value by `delta` within min and max, sends
+  the usual `input` and `change` events, and names both buttons in the language of the page.
+  Params:
+    input_id              — id of the <input> (required)
+    label_text            — label above the field (optional: without it, only the stepper is written)
+    label_id              — id of the <label> (optional)
+    label_i18n_key        — data-i18n key of the label (optional)
+    min, max, step, value — attributes of the <input> (optional)
+    delta                 — change of each press (optional, 1 by default)
+    field_class           — class of the box with the label and the stepper (optional)
+    stepper_class         — extra class of the stepper itself (optional)
+{% endcomment %}
+{% assign stepper_delta = include.delta | default: 1 %}
+{% if include.label_text %}
+<div{% if include.field_class %} class="{{ include.field_class }}"{% endif %}>
+  <label{% if include.label_id %} id="{{ include.label_id }}"{% endif %} for="{{ include.input_id }}"{% if include.label_i18n_key %} data-i18n="{{ include.label_i18n_key }}"{% endif %}>{{ include.label_text }}</label>
+{% endif %}
+  <div class="stepper{% if include.stepper_class %} {{ include.stepper_class }}{% endif %}" data-shared-stepper>
+    <button class="btn-stepper" data-step-target="{{ include.input_id }}" data-step="-{{ stepper_delta }}" type="button">−</button>
+    <input id="{{ include.input_id }}" type="number"{% if include.min %} min="{{ include.min }}"{% endif %}{% if include.max %} max="{{ include.max }}"{% endif %}{% if include.step %} step="{{ include.step }}"{% endif %}{% if include.value %} value="{{ include.value }}"{% endif %}>
+    <button class="btn-stepper" data-step-target="{{ include.input_id }}" data-step="{{ stepper_delta }}" type="button">+</button>
+  </div>
+{% if include.label_text %}
+</div>
+{% endif %}

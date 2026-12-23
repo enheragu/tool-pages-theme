@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+{% comment %}
+  Sitemap of a site: its home, its tools (`tools:` in _config.yml), and its About page. The site only needs a
+  sitemap.xml with this layout.
+{% endcomment %}{% assign paths = '/' | split: ',' %}{% for tool in site.tools %}{% assign paths = paths | push: tool.path %}{% endfor %}{% if site.about_path %}{% assign paths = paths | push: site.about_path %}{% endif %}<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+{% for path in paths %}{% include tool_address.html path=path %}  <url>
+    <loc>{{ page_address }}</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="{{ page_address }}" />
+    <xhtml:link rel="alternate" hreflang="en" href="{{ page_address_en }}" />
+    <xhtml:link rel="alternate" hreflang="es" href="{{ page_address_es }}" />
+  </url>
+{% endfor %}</urlset>

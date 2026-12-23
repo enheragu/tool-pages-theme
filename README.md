@@ -1,31 +1,36 @@
 # tool-pages-theme
 
-Shared Jekyll remote theme for reusable tool page fragments.
-
-This repository centralizes common includes/layouts used by some derived web tools I use to avoid code duplication and easy maintenance and testing.
-
-
-## Includes
-
-- `tool_head_meta.html`: title, description, Open Graph and alternate-language metadata.
-- `tool_head_bootstrap.html`: trailing-slash redirect and early theme/language setup, so pages do not flash.
-- `tool_shared_css.html`, `tool_shared_scripts.html`: shared styles and scripts, the optional ones enabled per page by flags, with a backup address if the site copy fails.
-- `tool_header.html`: header with the optional supertitle, title, subtitle, theme toggle and language switch.
-- `tool_intro.html`: introduction box of a tool.
-- `tool_footer.html`: footer with credits, citing and related work, the funding line (when the site sets `funding:`), and the report-a-problem link.
-- `tool_footer_credit.html`, `tool_footer_credits.html`: bilingual credit lines declared in the page front matter (`footer_credits`).
-- `tool_analytics.html`: optional Google Analytics, with the cookie banner.
-- `tool_webapp_jsonld.html`: structured data (`WebApplication`) for search engines.
-- `widgets/`: reusable widgets (content box, panel, tabbed box, section heading, plot card, image card, drop zone, progress bar, color picker, funding block).
+Shared Jekyll theme of the web tools and the personal page at https://enheragu.github.io/. It has their layouts,
+widgets, styles, and scripts, so that a fix or an improvement reaches all of them.
 
 ## Layouts
 
-- `tool_document.html`
-- `tool_redirect.html`
+- `tool_document.html`: page of a tool, landing page of a site, or its About page. A page writes only its content, and
+  the layout adds the rest. The comment at the top lists the options of the front matter.
+- `tool_redirect.html`: address of a tool in one language, for the search engines.
+- `tool_sitemap.xml`: sitemap of a site, from its list of tools.
 
-## Consumption
+## Includes
 
-In a consumer repository `_config.yml`:
+`tool_document.html` puts together all of these except the widgets, which each page includes in its content:
+
+- `tool_head_meta.html`, `tool_webapp_jsonld.html`: title, description, preview image, and structured data, for the
+  search engines and the social networks.
+- `tool_head_bootstrap.html`: light or dark theme and language before the page is drawn, so that it does not flash.
+- `tool_shared_css.html`, `tool_shared_scripts.html`: styles and scripts of every page.
+- `tool_pieces.html`: styles and scripts of the optional pieces. A page asks for each one with its option
+  `with_…: true`.
+- `tool_header.html`, `tool_intro.html`: title with the theme and language switches, and introduction.
+- `tool_footer.html`, `tool_footer_credit.html`: references, funding, credits, and the link to report a problem.
+- `tool_analytics.html`: Google Analytics with a consent banner, if the site sets `google_analytics`.
+- `tool_address.html`, `theme_address.html`, `load_file.html`: addresses of the page, of the theme, and of each file.
+  Those of the theme have a second address, in case the first one fails.
+- `widgets/`: boxes, tabs, windows, fields, charts, pictures, and the cards of a landing page. The comment at the top of
+  each file explains its parameters.
+
+## Use
+
+In the `_config.yml` of the site:
 
 ```yaml
 plugins:
@@ -33,8 +38,22 @@ plugins:
 remote_theme: enheragu/tool-pages-theme
 ```
 
-Then in pages (with front matter enabled):
+In a page:
 
 ```liquid
-{% include tool_head_meta.html ... %}
+---
+layout: tool_document
+meta_description: What the tool does, in one sentence.
+header_title: My tool
+header_subtitle: A short subtitle
+custom_css:
+  - css/style.css
+custom_js:
+  - js/app.js
+---
+<div class="content-shell">
+  {% include widgets/widget_content_box.html title='Setup' body='<p>The content of the box.</p>' %}
+</div>
 ```
+
+The script of the page calls `SharedToolPageShell.initToolPage()`, which starts the theme and language switches.

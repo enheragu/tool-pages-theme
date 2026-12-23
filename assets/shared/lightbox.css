@@ -1,0 +1,123 @@
+/* Image viewer: one picture as large as the window allows, over a dark page (widgets/widget_lightbox.html).
+   It is shown with the class `active`. */
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 2200;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px;
+  background: rgba(0, 0, 0, .74);
+  backdrop-filter: blur(2px);
+  cursor: pointer;
+}
+
+.lightbox.active {
+  display: flex;
+}
+
+/* What the caption leaves. The space at the top is for the close button, and the one at the sides for the arrows. */
+.shared-lightbox-stage {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 1800px;
+  min-height: 0;
+  padding: 44px 52px 4px;
+}
+
+.shared-lightbox-media {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  cursor: default;
+}
+
+.shared-lightbox-frame {
+  border-radius: var(--radius, 8px);
+  box-shadow: var(--shadow-stage);
+  animation: shared-lightbox-zoom 0.3s ease;
+}
+
+@keyframes shared-lightbox-zoom {
+  from { transform: scale(0.85); opacity: 0; }
+  to   { transform: scale(1);    opacity: 1; }
+}
+
+.lightbox-content {
+  transition: opacity 0.18s ease;
+}
+
+.lightbox.is-loading .lightbox-content {
+  opacity: 0;
+  transition: none;
+}
+
+.lightbox-nav {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  transform: translateY(-50%);
+}
+
+.lightbox-prev {
+  left: 4px;
+}
+
+.lightbox-next {
+  right: 4px;
+}
+
+.lightbox-caption {
+  max-width: 600px;
+  margin-top: 0.8rem;
+  padding: 0 0.5rem;
+  color: rgba(245, 249, 255, 0.96);
+  font-size: var(--txt-md);
+  line-height: var(--txt-lh-body);
+  text-align: center;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.62);
+}
+
+.lightbox-caption small {
+  color: rgba(219, 229, 243, 0.95);
+  font-size: var(--txt-xs);
+}
+
+.lightbox-nav[hidden],
+.lightbox-caption:empty,
+.lightbox-counter:empty {
+  display: none;
+}
+
+.lightbox-counter {
+  margin-top: 0.35rem;
+  color: rgba(210, 223, 240, 0.95);
+  font-family: var(--font-mono, monospace);
+  font-size: var(--txt-xs);
+  letter-spacing: 0.05em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.58);
+}
+
+/* On a narrow screen the picture takes the whole width, and the arrows go below it. */
+@media (max-width: 768px) {
+  .shared-lightbox-stage {
+    padding: 44px 0;
+  }
+
+  .lightbox-nav {
+    top: auto;
+    bottom: 4px;
+    transform: none;
+  }
+}

@@ -1,26 +1,22 @@
 {% comment %}
-  One footer credit line, bilingual. Params: role (author | idea | custom), name, url,
-  label_en, label_es (all optional for author/idea; custom roles need label_en/label_es).
-    - author: name/url default to the site author; labels "Developed by:" / "Desarrollado por:".
-    - idea:   labels "Idea by:" / "Idea de:"; name/url from the params or from
-              site.footer_credit_defaults.idea (set once in the tool's _config.yml).
-  The English label is rendered server-side (works without JS); shared-footer.js swaps it
-  to the page language from data-label-en / data-label-es.
+  One line of credits, in both languages (see tool_footer.html).
+  Params:
+    role                — author, idea, or any other
+    name, url           — who or what. The author, and the ones in `footer_credit_defaults` of the site, need not say it
+    label_en, label_es  — what goes before the name. Author and idea have theirs
 {% endcomment %}
-{% assign _fc_role = include.role | default: 'author' %}
-{% assign _fc_defaults = site.footer_credit_defaults[_fc_role] %}
-{% assign _fc_name = include.name | default: _fc_defaults.name %}
-{% assign _fc_url = include.url | default: _fc_defaults.url %}
-{% if _fc_role == 'author' %}
-  {% assign _fc_name = _fc_name | default: 'Enrique Heredia-Aguado' %}
-  {% assign _fc_url = _fc_url | default: 'https://enheragu.github.io/' %}
-  {% assign _fc_label_en = include.label_en | default: 'Developed by:' %}
-  {% assign _fc_label_es = include.label_es | default: 'Desarrollado por:' %}
-{% elsif _fc_role == 'idea' %}
-  {% assign _fc_label_en = include.label_en | default: 'Idea by:' %}
-  {% assign _fc_label_es = include.label_es | default: 'Idea de:' %}
-{% else %}
-  {% assign _fc_label_en = include.label_en %}
-  {% assign _fc_label_es = include.label_es | default: include.label_en %}
+{% assign _credit = site.footer_credit_defaults[include.role] %}
+{% assign _name = include.name | default: _credit.name %}
+{% assign _url = include.url | default: _credit.url %}
+{% assign _label_en = include.label_en %}
+{% assign _label_es = include.label_es %}
+{% if include.role == 'author' %}
+  {% assign _name = _name | default: 'Enrique Heredia-Aguado' %}
+  {% assign _url = _url | default: 'https://enheragu.github.io/' %}
+  {% assign _label_en = _label_en | default: 'Developed by:' %}
+  {% assign _label_es = _label_es | default: 'Desarrollado por:' %}
+{% elsif include.role == 'idea' %}
+  {% assign _label_en = _label_en | default: 'Idea by:' %}
+  {% assign _label_es = _label_es | default: 'Idea de:' %}
 {% endif %}
-<p class="footer-credit" data-tool-credit="{{ _fc_role }}" data-label-en="{{ _fc_label_en | escape }}" data-label-es="{{ _fc_label_es | escape }}"><span class="footer-credit-label">{{ _fc_label_en }}</span> {% if _fc_url %}<a href="{{ _fc_url }}" target="_blank" rel="noopener noreferrer">{{ _fc_name }}</a>{% else %}{{ _fc_name }}{% endif %}</p>
+<p class="footer-credit"><span data-es="{{ _label_es | default: _label_en | escape }}">{{ _label_en }}</span> {% if _url %}<a href="{{ _url }}" target="_blank" rel="noopener noreferrer">{{ _name }}</a>{% else %}{{ _name }}{% endif %}</p>

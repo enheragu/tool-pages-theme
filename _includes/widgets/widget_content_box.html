@@ -1,68 +1,45 @@
-{% assign title_tone = include.title_tone | default: 'subtle' %}
-
-{% if include.title_class %}
-  {% assign resolved_title_class = include.title_class %}
-{% elsif title_tone == 'primary' %}
-  {% assign resolved_title_class = 'shared-panel-title' %}
-{% elsif title_tone == 'accent' %}
-  {% assign resolved_title_class = 'shared-intro-title' %}
-{% elsif title_tone == 'none' %}
-  {% assign resolved_title_class = '' %}
+{% comment %}
+  Box with a title and some content, which can be opened and closed.
+  Params:
+    title, body              — the title, and the content, captured by the page (required)
+    title_i18n_key           — data-i18n key of the title, or its Spanish itself in title_es, in a page without a program
+    title_tone               — what the title looks like:
+                                 accent   an introduction, or a result
+                                 primary  a main part of a tool, with a bar and a line under it (with panel_class='panel')
+                                 plot     the title of a chart card, for a table that stands beside charts
+                                 subtle   a secondary box (by default)
+    title_id, panel_id       — ids of the title and of the box (optional)
+    header_extra             — controls beside the title, captured by the page (optional)
+    panel_class              — 'panel card' by default: the padding is of the box
+                               'panel': no padding, for parts that have their own (.panel-block)
+                               'intro-panel': a box to read
+    tag                      — element of the box ('section' by default)
+    collapsible              — true to open and close the box with its title, and open=false to start closed (optional)
+{% endcomment %}
+{%- case include.title_tone -%}
+{%- when 'accent' -%}{%- assign _tag = 'h2' -%}{%- assign _class = 'shared-intro-title' -%}
+{%- when 'primary' -%}{%- assign _tag = 'h2' -%}{%- assign _class = 'shared-panel-title' -%}
+{%- when 'plot' -%}{%- assign _tag = 'h3' -%}{%- assign _class = 'shared-plot-title' -%}
+{%- else -%}{%- assign _tag = 'h3' -%}{%- assign _class = 'shared-card-title' -%}
+{%- endcase -%}
+{%- assign _header = 'panel-header' -%}
+{%- if include.title_tone == 'plot' -%}{%- assign _header = 'shared-plot-headline' -%}{%- endif -%}
+{%- assign _box = include.tag | default: 'section' -%}
+{%- capture _title -%}
+<{{ _tag }}{% if include.title_id %} id="{{ include.title_id }}"{% endif %} class="{{ _class }}{% if include.collapsible %} shared-collapsible-title{% endif %}"{% if include.title_es %} data-es="{{ include.title_es | escape }}"{% elsif include.title_i18n_key %} data-i18n="{{ include.title_i18n_key }}"{% endif %}>{{ include.title }}</{{ _tag }}>
+{%- endcapture -%}
+{% if include.collapsible %}
+<details{% if include.panel_id %} id="{{ include.panel_id }}"{% endif %} class="{{ include.panel_class | default: 'panel card' }} shared-collapsible-panel"{% unless include.open == false %} open{% endunless %}>
+  <summary class="shared-collapsible-summary">{{ _title }}</summary>
+  {{ include.header_extra }}
+  {{ include.body }}
+</details>
 {% else %}
-  {% assign resolved_title_class = 'shared-card-title' %}
+<{{ _box }}{% if include.panel_id %} id="{{ include.panel_id }}"{% endif %} class="{{ include.panel_class | default: 'panel card' }}">
+  <div class="{{ _header }}">
+    {{ _title }}
+    {{ include.header_extra }}
+  </div>
+  {{ include.body }}
+</{{ _box }}>
 {% endif %}
-
-{% assign resolved_title_tag = include.title_tag %}
-{% if resolved_title_tag == nil or resolved_title_tag == '' %}
-  {% if title_tone == 'primary' or title_tone == 'accent' %}
-    {% assign resolved_title_tag = 'h2' %}
-  {% else %}
-    {% assign resolved_title_tag = 'h3' %}
-  {% endif %}
-{% endif %}
-
-{% assign resolved_title = include.title %}
-{% if title_tone == 'none' %}
-  {% comment %}title_tone='none' intentionally suppresses the title regardless of what was passed.
-  Use it when you want a box with no heading section at all.{% endcomment %}
-  {% assign resolved_title = '' %}
-{% endif %}
-
-{% assign resolved_panel_class = include.panel_class %}
-{% if resolved_panel_class == nil or resolved_panel_class == '' %}
-  {% assign resolved_panel_class = 'panel card' %}
-{% endif %}
-
-{% assign tone_class = '' %}
-{% if title_tone == 'accent' %}
-  {% assign tone_class = ' widget-box-accent' %}
-{% elsif title_tone == 'primary' %}
-  {% assign tone_class = ' widget-box-primary' %}
-{% elsif title_tone == 'subtle' %}
-  {% assign tone_class = ' widget-box-subtle' %}
-{% elsif title_tone == 'none' %}
-  {% assign tone_class = ' widget-box-none' %}
-{% endif %}
-{% assign resolved_panel_class = resolved_panel_class | append: tone_class %}
-
-{% assign resolved_header_class = include.header_class %}
-{% if (resolved_header_class == nil or resolved_header_class == '') and title_tone == 'primary' %}
-  {% assign resolved_header_class = 'panel-header' %}
-{% endif %}
-
-{% include widgets/widget_panel.html
-  panel_id=include.panel_id
-  panel_class=resolved_panel_class
-  tag=include.tag
-  title=resolved_title
-  title_id=include.title_id
-  title_tag=resolved_title_tag
-  title_class=resolved_title_class
-  title_i18n_key=include.title_i18n_key
-  header_class=resolved_header_class
-  header_extra=include.header_extra
-  body=include.body
-  body_class=include.body_class
-  collapsible=include.collapsible
-  open=include.open
-%}

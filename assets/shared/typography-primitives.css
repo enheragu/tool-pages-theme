@@ -1,51 +1,25 @@
-/* Shared typography primitives */
+/* Shared typography primitives. Their sizes and weights are in typography-scale.css. */
 
-@import url('./typography-scale.css');
-
-.shared-title-page {
-  font-size: var(--txt-xl);
-  font-weight: var(--txt-w-extrabold);
-  letter-spacing: var(--txt-tracking-normal);
-  color: var(--txt-accent);
-  line-height: var(--txt-lh-heading);
-}
-
-.shared-title-section {
-  font-size: var(--txt-lg);
-  font-weight: var(--txt-w-bold);
-  color: var(--txt-accent);
-  line-height: var(--txt-lh-tight);
-}
-
-.shared-title-subsection {
-  font-size: var(--txt-base);
-  font-weight: var(--txt-w-bold);
-  color: var(--txt-accent);
-  line-height: var(--txt-lh-tight);
-}
-
+/* Paragraph that explains a box or a group of results. The line under a field is a `.hint`. */
 .shared-text-body {
+  margin: .45rem 0 .75rem;
   font-size: var(--txt-md);
-  line-height: var(--txt-lh-relaxed);
+  line-height: var(--txt-lh-body);
+  color: var(--txt-muted);
+}
+
+.shared-text-body:first-child {
+  margin-top: 0;
+}
+
+.shared-text-body:last-child {
+  margin-bottom: 0;
+}
+
+.shared-results-table-wrap + .shared-text-body {
+  margin-top: .75rem;
+}
+
+.shared-text-body strong {
   color: var(--txt-primary);
-}
-
-.shared-text-muted {
-  font-size: var(--txt-sm);
-  line-height: var(--txt-lh-tight);
-  color: var(--txt-muted);
-}
-
-.shared-text-caption {
-  font-size: var(--txt-xs);
-  line-height: var(--txt-lh-tight);
-  color: var(--txt-muted);
-}
-
-.shared-text-overline {
-  font-size: var(--txt-2xs);
-  font-weight: var(--txt-w-semibold);
-  letter-spacing: var(--txt-tracking-wide);
-  text-transform: uppercase;
-  color: var(--txt-muted);
 }

@@ -1,18 +1,12 @@
-{% if include.redirect_path %}<script>
-  (function () {
-    var p = window.location.pathname;
-    if (p.slice(-1) !== '/') {
-      window.location.replace(p + '/' + window.location.search + window.location.hash);
-    }
-  })();
-</script>{% endif %}
+{% comment %}
+  Before the page is drawn: its theme, so that it does not flash, and the class that hides a page that opens in Spanish
+  until its texts are translated. The page shell removes that class, and app-shell.css shows the page anyway if the
+  scripts do not arrive.
+{% endcomment %}
 <script>
   (function () {
-    var saved = localStorage.getItem('theme');
-    var dark = saved ? saved === 'dark' : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    if (dark) document.documentElement.classList.add('dark');
-    // Mark page as pending i18n init to prevent flash of untranslated content.
-    // Removed by applyLanguage() in page-shell-core.js after translations run.
-    document.documentElement.classList.add('i18n-pending');
+    var theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    document.documentElement.classList.toggle('i18n-pending', /[?&]lang=es\b/.test(location.search));
   })();
 </script>

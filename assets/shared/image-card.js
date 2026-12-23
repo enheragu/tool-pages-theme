@@ -1,233 +1,165 @@
 /**
- * SharedImageCard – reusable image card controller.
+ * SharedImageCard – a picture with its buttons on top (widgets/widget_image_card.html): the user chooses a file, drops
+ * it on the card, or enlarges or removes the picture. The same card without a file input shows a result of the tool.
  *
- * Handles file loading (file-input, drag-and-drop, URL), preview rendering
- * to a canvas element, expand-button wiring, and clear-button wiring.
- *
- * Does NOT handle channel assignment or view modes – those are tool-specific.
- *
- * Usage:
- *   const card = window.SharedImageCard.create({
- *     canvasId:    'preview-rgb',          // OR canvas: element
- *     fileInputId: 'file-rgb',             // OR fileInput: element
- *     clearBtnId:  'btn-clear-rgb',        // OR clearBtn: element  (optional)
- *     expandBtnId: 'btn-expand-rgb',       // OR expandBtn: element (optional)
- *     dropHintId:  'drop-hint-rgb',        // OR dropHint: element  (optional)
- *     fileNameId:  'file-name-rgb',        // OR fileNameEl: element (optional)
- *     dragTarget:  someElement,            // optional – element to attach drag events to
- *                                          //   (default: canvas.closest('.preview-wrap') || canvas)
- *     dragOverClass: 'is-drag-over',       // optional – CSS class during drag (default: 'drag-over')
- *     onLoad:  (bitmap, fileName) => { ... },
- *     onClear: () => { ... },
- *     onExpand: (bitmap) => { ... },       // optional – caller wires modal open
+ *   const card = SharedImageCard.create({
+ *     canvasId:   'preview-rgb',
+ *     fileNameId: 'file-name-rgb',            // element with the name of the picture (optional)
+ *     dragTarget: element,                    // a larger place to drop the file on (optional, the card by default)
+ *     draw:       (canvas, picture) => { },   // how to draw it (optional, whole and centered by default)
+ *     onLoad:     (picture, name, origin) => { },   // origin: 'file', given by the user, or 'url'
+ *     onClear:    () => { },
+ *     onExpand:   (picture) => { },
+ *     onError:    (name) => { },              // the picture asked for could not be read
  *   });
  *
- *   card.loadUrl('/path/to/image.jpg');
- *   card.setImage(bitmap, 'label');  // sync external state (e.g. sample loads) without triggering onLoad
- *   card.getBitmap();   // → ImageBitmap | null
- *   card.hasImage();    // → boolean
- *   card.clear();
+ *   card.loadUrl('media/example.jpg', 'Example');
+ *   card.setImage(picture, 'Result');         // a picture of the tool itself: it does not call onLoad
+ *   card.setExample(true);                    // the picture is an example that cannot be removed, and a click enlarges it
+ *   card.redraw();  card.clear();
+ *   card.getBitmap();  card.getFileName();  card.hasImage();
+ *
+ * The last picture asked for is the one that stays: a slower one that was still loading is dropped.
  */
 window.SharedImageCard = (() => {
   'use strict';
 
-  /**
-   * Draw an ImageBitmap (or HTMLImageElement) into a canvas, letterboxed.
-   * @param {HTMLCanvasElement} canvas
-   * @param {ImageBitmap|HTMLImageElement} bitmap
-   */
-  function drawLetterboxed(canvas, bitmap) {
+  /** Draw a picture whole and centered in a canvas that keeps its size. */
+  function drawLetterboxed(canvas, picture) {
     const ctx = canvas.getContext('2d');
-    const cw = canvas.width;
-    const ch = canvas.height;
-    const bw = bitmap.width || bitmap.naturalWidth;
-    const bh = bitmap.height || bitmap.naturalHeight;
-    const scale = Math.min(cw / bw, ch / bh);
-    const dw = bw * scale;
-    const dh = bh * scale;
-    const dx = (cw - dw) / 2;
-    const dy = (ch - dh) / 2;
-    ctx.clearRect(0, 0, cw, ch);
-    ctx.drawImage(bitmap, dx, dy, dw, dh);
+    const scale = Math.min(canvas.width / picture.width, canvas.height / picture.height);
+    const width = picture.width * scale;
+    const height = picture.height * scale;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(picture, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
   }
 
-  /**
-   * Create an image card controller.
-   * @param {object} config
-   */
   function create(config) {
-    const {
-      // Element IDs (string) – resolved via getElementById
-      canvasId,
-      fileInputId,
-      clearBtnId,
-      expandBtnId,
-      dropHintId,
-      fileNameId,
-      // Direct element references (take precedence over ID strings)
-      canvas:      canvasEl,
-      fileInput:   fileInputEl,
-      clearBtn:    clearBtnEl,
-      expandBtn:   expandBtnEl,
-      dropHint:    dropHintEl,
-      fileNameEl:  fileNameElProp,
-      // Drag configuration
-      dragTarget,                       // element to attach drag events (overrides .preview-wrap)
-      dragOverClass = 'drag-over',      // CSS class added during drag
-      // Callbacks
-      onLoad,
-      onClear,
-      onExpand,
-    } = config;
+    const { draw = drawLetterboxed, onLoad, onClear, onExpand, onError } = config;
+    const canvas = document.getElementById(config.canvasId);
+    const frame = canvas.closest('.preview-wrap');
+    const fileInput = frame.querySelector('input[type="file"]');
+    const clearButton = frame.querySelector('.btn-preview-delete');
+    const expandButton = frame.querySelector('.btn-preview-expand');
+    const fileNameEl = config.fileNameId ? document.getElementById(config.fileNameId) : null;
 
-    const canvas     = canvasEl      || (canvasId     ? document.getElementById(canvasId)     : null);
-    const fileInput  = fileInputEl   || (fileInputId  ? document.getElementById(fileInputId)  : null);
-    const clearBtn   = clearBtnEl    || (clearBtnId   ? document.getElementById(clearBtnId)   : null);
-    const expandBtn  = expandBtnEl   || (expandBtnId  ? document.getElementById(expandBtnId)  : null);
-    const dropHint   = dropHintEl    || (dropHintId   ? document.getElementById(dropHintId)   : null);
-    const fileNameEl = fileNameElProp || (fileNameId   ? document.getElementById(fileNameId)   : null);
+    let bitmap = null;
+    let fileName = '';
+    let isExample = false;
+    let request = 0;
 
-    let _bitmap   = null;
-    let _fileName = '';
+    // ── What the card shows ───────────────────────────────────────
 
-    // ── internal helpers ──────────────────────────────────────────
+    function redraw() {
+      if (bitmap) draw(canvas, bitmap);
+    }
 
-    function _markLoaded(bitmap, fileName) {
-      _bitmap   = bitmap;
-      _fileName = fileName;
-
-      drawLetterboxed(canvas, bitmap);
-
+    function show(picture, name) {
+      bitmap = picture;
+      fileName = name || '';
+      redraw();
       if (fileNameEl) fileNameEl.textContent = fileName;
-      if (dropHint)   dropHint.closest('.preview-wrap')?.classList.add('has-image');
-      if (clearBtn)   clearBtn.disabled = false;
-
-      if (typeof onLoad === 'function') onLoad(bitmap, fileName);
-    }
-
-    function _fromFile(file) {
-      if (!file) return;
-      const isHeic = window.SharedHeicLoader && SharedHeicLoader.isHeic(file);
-      if (!isHeic && !file.type.startsWith('image/')) return;
-      const decode = (blob) => createImageBitmap(blob)
-        .then((bmp) => _markLoaded(bmp, file.name))
-        .catch((err) => console.warn('[SharedImageCard] Failed to decode file:', err));
-      if (isHeic) {
-        SharedHeicLoader.toBlob(file).then(decode)
-          .catch((err) => console.warn('[SharedImageCard] HEIC conversion failed:', err));
-      } else {
-        decode(file);
-      }
-    }
-
-    // ── public API ────────────────────────────────────────────────
-
-    function loadUrl(url, labelOverride) {
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.onload = () => {
-        createImageBitmap(img)
-          .then((bmp) => _markLoaded(bmp, labelOverride || url.split('/').pop()))
-          .catch(() => {
-            // Fallback: draw the img element directly
-            canvas.width = canvas.width; // clear
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            _markLoaded(img, labelOverride || url.split('/').pop());
-          });
-      };
-      img.onerror = () => console.warn('[SharedImageCard] Failed to load URL:', url);
-      img.src = url;
-    }
-
-    function loadFile(file) {
-      _fromFile(file);
-    }
-
-    /**
-     * Sync card state with an externally loaded image (e.g. sample preloads).
-     * Updates internal state and UI (clear button, file-name label) without triggering onLoad.
-     * @param {ImageBitmap|HTMLImageElement} imageOrBitmap
-     * @param {string} fileName
-     */
-    function setImage(imageOrBitmap, fileName) {
-      _bitmap   = imageOrBitmap;
-      _fileName = fileName;
-      if (canvas) drawLetterboxed(canvas, imageOrBitmap);
-      if (fileNameEl) fileNameEl.textContent = fileName;
-      if (dropHint)   dropHint.closest('.preview-wrap')?.classList.add('has-image');
-      if (clearBtn)   clearBtn.disabled = false;
+      frame.classList.add('has-image');
     }
 
     function clear() {
-      _bitmap   = null;
-      _fileName = '';
-
-      const ctx = canvas.getContext('2d');
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      if (fileInput)  fileInput.value = '';
+      request += 1;
+      bitmap = null;
+      fileName = '';
+      canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
       if (fileNameEl) fileNameEl.textContent = '';
-      if (dropHint)   dropHint.closest('.preview-wrap')?.classList.remove('has-image');
-      if (clearBtn)   clearBtn.disabled = true;
-
-      if (typeof onClear === 'function') onClear();
+      frame.classList.remove('has-image');
+      if (onClear) onClear();
     }
 
-    function getBitmap()  { return _bitmap; }
-    function getFileName(){ return _fileName; }
-    function hasImage()   { return _bitmap !== null; }
+    function setImage(picture, name) {
+      request += 1;
+      show(picture, name);
+    }
 
-    // ── event wiring ──────────────────────────────────────────────
+    function setExample(value) {
+      isExample = value;
+      frame.classList.toggle('is-example', value);
+    }
+
+    // ── Loading ───────────────────────────────────────────────────
+
+    /** Wait for a picture and show it, unless another one has been asked for in the meantime. */
+    function load(promise, name, origin) {
+      const current = ++request;
+      promise.then(
+        (picture) => {
+          if (current !== request) return;
+          show(picture, name);
+          if (onLoad) onLoad(picture, name, origin);
+        },
+        (error) => {
+          console.warn('[SharedImageCard] The picture could not be read:', name, error);
+          if (current === request && onError) onError(name);
+        },
+      );
+    }
+
+    function loadFile(file) {
+      const blob = window.SharedHeicLoader ? window.SharedHeicLoader.toBlob(file) : Promise.resolve(file);
+      load(blob.then((data) => createImageBitmap(data)), file.name, 'file');
+    }
+
+    function loadUrl(url, name) {
+      const picture = new Image();
+      picture.crossOrigin = 'anonymous';
+      picture.src = url;
+      load(picture.decode().then(() => createImageBitmap(picture).catch(() => picture)), name || url.split('/').pop(), 'url');
+    }
+
+    // ── What the user does ────────────────────────────────────────
+
+    function expand() {
+      if (bitmap && onExpand) onExpand(bitmap);
+    }
+
+    if (clearButton) clearButton.addEventListener('click', clear);
+    if (expandButton) expandButton.addEventListener('click', expand);
+
+    // A click on the picture chooses another file. If the picture is a result of the tool, or an example, it enlarges it.
+    canvas.addEventListener('click', () => (fileInput && !isExample ? fileInput.click() : expand()));
 
     if (fileInput) {
-      fileInput.addEventListener('change', (e) => {
-        if (e.target.files[0]) _fromFile(e.target.files[0]);
+      const target = config.dragTarget || frame;
+
+      fileInput.addEventListener('change', () => {
+        const file = fileInput.files[0];
+        if (file) loadFile(file);
+        fileInput.value = '';   // or choosing the same file again would do nothing
+      });
+
+      target.addEventListener('dragover', (event) => {
+        event.preventDefault();
+        frame.classList.add('drag-over');
+      });
+      target.addEventListener('dragleave', (event) => {
+        if (!target.contains(event.relatedTarget)) frame.classList.remove('drag-over');
+      });
+      target.addEventListener('drop', (event) => {
+        event.preventDefault();
+        frame.classList.remove('drag-over');
+        const file = event.dataTransfer.files[0];
+        if (file) loadFile(file);
       });
     }
 
-    if (clearBtn) {
-      clearBtn.disabled = true;
-      clearBtn.addEventListener('click', clear);
-    }
-
-    if (expandBtn) {
-      expandBtn.addEventListener('click', () => {
-        if (_bitmap && typeof onExpand === 'function') onExpand(_bitmap);
-      });
-    }
-
-    // Drag-and-drop + click-to-pick on canvas
-    if (canvas) {
-      const dropZone = dragTarget || canvas.closest('.preview-wrap') || canvas;
-
-      dropZone.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        dropZone.classList.add(dragOverClass);
-      });
-
-      dropZone.addEventListener('dragleave', () => {
-        dropZone.classList.remove(dragOverClass);
-      });
-
-      dropZone.addEventListener('drop', (e) => {
-        e.preventDefault();
-        dropZone.classList.remove(dragOverClass);
-        const file = e.dataTransfer?.files[0];
-        if (file) _fromFile(file);
-      });
-
-      // Click on canvas / drop-hint triggers file input
-      if (fileInput) {
-        canvas.addEventListener('click', () => fileInput.click());
-        if (dropHint) {
-          dropHint.addEventListener('click', () => fileInput.click());
-        }
-      }
-    }
-
-    return { getBitmap, getFileName, hasImage, loadUrl, loadFile, setImage, clear };
+    return {
+      loadUrl,
+      loadFile,
+      setImage,
+      setExample,
+      redraw,
+      clear,
+      getBitmap: () => bitmap,
+      getFileName: () => fileName,
+      hasImage: () => bitmap !== null,
+    };
   }
 
-  return { create, drawLetterboxed };
+  return { create };
 })();

@@ -1,14 +1,16 @@
+{% comment %} Introduction of the page. In its text, \cite{key} becomes the number of the reference (related-work.js). {% endcomment %}
+{% assign _title_key = page.intro_title_i18n_key | default: 'introTitle' %}
 <div class="content-shell">
-  {% capture intro_body %}
-    <div class="intro-text-body"{% if include.text_id %} id="{{ include.text_id }}"{% endif %}{% if include.text_i18n_key %} data-i18n="{{ include.text_i18n_key }}"{% endif %}{% if include.text_i18n_html_key %} data-i18n-html="{{ include.text_i18n_html_key }}"{% endif %}{% if include.inline_cite %} data-inline-cite{% endif %}>{{ include.text }}</div>
+  {% capture _intro %}
+    <div class="intro-text-body" id="intro-text" data-inline-cite{% if page.intro_text_es %} data-es="{{ page.intro_text_es | escape }}"{% else %} data-i18n-html="{{ page.intro_text_i18n_key | default: 'introText' }}"{% endif %}>{{ page.intro_text }}</div>
   {% endcapture %}
   {% include widgets/widget_content_box.html
-    tag='section'
     panel_class='intro-panel'
-    title=include.title
-    title_id=include.title_id
-    title_i18n_key=include.title_i18n_key
+    title=page.intro_title
+    title_id='intro-title'
+    title_i18n_key=_title_key
+    title_es=page.intro_title_es
     title_tone='accent'
-    body=intro_body
+    body=_intro
   %}
 </div>

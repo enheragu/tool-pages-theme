@@ -1,14 +1,13 @@
 /* ── SharedColorPicker ───────────────────────────────────────────────────────── *
- * API:
- *   SharedColorPicker.open(initialHex, onChange)
- *     — opens the picker dialog initialised to initialHex
- *     — onChange(hex) called on every interactive color change
- *   SharedColorPicker.close()
- *     — closes the dialog programmatically
- *   SharedColorPicker.setLang('en' | 'es')
- *     — relabels the widget's built-in texts (called by page shells)
- *   SharedColorPicker.hexToRgb(hex)  → [r, g, b]
- *   SharedColorPicker.rgbToHex(r,g,b) → '#RRGGBB'
+ * Window to choose a color (widgets/widget_color_picker.html), as '#RRGGBB'.
+ *   SharedColorPicker.bindButton(id, { color, opacity, onChange })
+ *     — a button (class `shared-color-button`) that shows a color and opens the window to change it. With `opacity`
+ *       (0-100) the window has that slider too. Returns { get, set }: get() → { color, opacity }, and
+ *       set(color, opacity) does not call onChange(color, opacity)
+ *   SharedColorPicker.open(color, onChange, { opacity })
+ *     — the window alone. onChange(color, opacity) is called on every change
+ *   SharedColorPicker.hexToRgb(color)  → [r, g, b]
+ *   SharedColorPicker.setLang(lang)    called by the page shell
  * ─────────────────────────────────────────────────────────────────────────────*/
 (function () {
   'use strict';
@@ -224,29 +223,51 @@
     setAttrs('shared-cp-hex', t.hex);
   }
 
+  // open(initialHex, onChange)
+  // open(initialHex, onChange, { opacity: 0-100 })
+  // onChange(hex) or onChange(hex, opacity) when options.opacity passed
+  function open(initialHex, onChange, options) {
+    var d = _dom();
+    if (!d.dialog) return;
+    _onChange     = onChange || null;
+    _withOpacity  = !!(options && options.opacity !== undefined);
+    _opacity      = _withOpacity ? Math.max(0, Math.min(100, Math.round(+options.opacity || 0))) : 100;
+    var rgb = hexToRgb(initialHex || '#FF0000');
+    _hsv = rgbToHsv(rgb[0], rgb[1], rgb[2]);
+    _bind();
+    if (d.opacityWrap) d.opacityWrap.classList.toggle('hidden', !_withOpacity);
+    _syncUI();
+    if (!d.dialog.open) d.dialog.showModal();
+  }
+
+  function bindButton(id, options) {
+    var button = document.getElementById(id);
+    var color, opacity;
+
+    function set(nextColor, nextOpacity) {
+      color = nextColor.toUpperCase();
+      if (nextOpacity !== undefined) opacity = nextOpacity;
+      button.style.setProperty('--swatch', opacity === undefined
+        ? color
+        : 'rgb(' + hexToRgb(color).join(' ') + ' / ' + opacity + '%)');
+    }
+
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.addEventListener('click', function () {
+      open(color, function (nextColor, nextOpacity) {
+        set(nextColor, nextOpacity);
+        options.onChange(color, opacity);
+      }, { opacity: opacity });
+    });
+    set(options.color, options.opacity);
+
+    return { get: function () { return { color: color, opacity: opacity }; }, set: set };
+  }
+
   window.SharedColorPicker = {
     setLang: setLang,
-    // open(initialHex, onChange)
-    // open(initialHex, onChange, { opacity: 0-100 })
-    // onChange(hex) or onChange(hex, opacity) when options.opacity passed
-    open: function (initialHex, onChange, options) {
-      var d = _dom();
-      if (!d.dialog) return;
-      _onChange     = onChange || null;
-      _withOpacity  = !!(options && options.opacity !== undefined);
-      _opacity      = _withOpacity ? Math.max(0, Math.min(100, Math.round(+options.opacity || 0))) : 100;
-      var rgb = hexToRgb(initialHex || '#FF0000');
-      _hsv = rgbToHsv(rgb[0], rgb[1], rgb[2]);
-      _bind();
-      if (d.opacityWrap) d.opacityWrap.classList.toggle('hidden', !_withOpacity);
-      _syncUI();
-      if (!d.dialog.open) d.dialog.showModal();
-    },
-    close: function () {
-      var d = _dom();
-      if (d.dialog && d.dialog.open) d.dialog.close();
-    },
-    hexToRgb: hexToRgb,
-    rgbToHex: rgbToHex
+    open: open,
+    bindButton: bindButton,
+    hexToRgb: hexToRgb
   };
 })();

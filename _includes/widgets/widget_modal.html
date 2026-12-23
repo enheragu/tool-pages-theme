@@ -1,0 +1,36 @@
+{% comment %}
+  Modal window with a title, a close button, and a chart or any other content. The page shows it by removing
+  the class `hidden` from the overlay, and does its cleaning up in the click of the close button. ui-core.js
+  adds the rest: dialog role, focus, Escape, click outside, no scrolling behind, and the name of the close button in
+  the language of the page.
+  Params:
+    overlay_id        — id of the overlay, the element to show and hide (required)
+    title             — title of the window (optional, may be written later by the page)
+    title_id          — id of the title (optional)
+    title_i18n_key    — data-i18n key of the title (optional)
+    close_id          — id of the close button (optional)
+    canvas_id         — id of a canvas for a chart that fills the window, with its legend above and a line that says how
+                        to zoom it (optional)
+    second_canvas_id  — id of another canvas under the first, for a chart with the same horizontal axis (optional)
+    body              — other content, captured by the page; it follows the canvas (optional)
+    header_extra      — controls of the header, before the close button, captured by the page (optional)
+    modal_class       — extra class of the window (optional)
+{% endcomment %}
+<div id="{{ include.overlay_id }}" class="chart-modal-overlay hidden">
+  <div class="chart-modal{% if include.modal_class %} {{ include.modal_class }}{% endif %}">
+    <div class="chart-modal-head">
+      <h3{% if include.title_id %} id="{{ include.title_id }}"{% endif %}{% if include.title_i18n_key %} data-i18n="{{ include.title_i18n_key }}"{% endif %}>{{ include.title }}</h3>
+      {% if include.header_extra %}{{ include.header_extra }}{% endif %}
+      <button{% if include.close_id %} id="{{ include.close_id }}"{% endif %} class="shared-icon-btn shared-icon-btn-sm shared-icon-btn-accent" type="button" aria-label="Close" title="Close" data-modal-close>
+        <span aria-hidden="true" class="icon-close"><svg viewBox="0 0 24 24" role="presentation" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+      </button>
+    </div>
+    {% if include.canvas_id %}
+    <div class="shared-chart-legend chart-modal-legend"></div>
+    <div class="chart-modal-plot"><canvas id="{{ include.canvas_id }}"></canvas></div>
+    {% if include.second_canvas_id %}<div class="chart-modal-plot"><canvas id="{{ include.second_canvas_id }}"></canvas></div>{% endif %}
+    <p class="hint chart-modal-hint" data-es="Rueda o pellizco para ampliar, arrastrar para mover y doble clic para volver al inicio.">Wheel or pinch to zoom, drag to move, and double click to reset.</p>
+    {% endif %}
+    {% if include.body %}{{ include.body }}{% endif %}
+  </div>
+</div>

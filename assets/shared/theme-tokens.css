@@ -1,4 +1,7 @@
 :root {
+  /* What the browser draws by itself (selects, scrollbars, native buttons) follows the theme too. */
+  color-scheme: light;
+
   /* Base palette: edit these seven to retone the whole system.
      2026-10-28: the brand palette is the GUI palette of yolo_test_utils (color_constants.py), shared with the
      papers and the desktop GUI. These are the light-surface values; the dark block lifts the same hues. */
@@ -10,6 +13,10 @@
   --pal-red: #f23535;
   --pal-purple: #a66497;
 
+  /* The most lightness a color may have when a text is written with it, for a contrast of at least 4.5:
+     color: oklch(from var(--pal-amber) min(l, var(--ink-l)) c h) */
+  --ink-l: .53;
+
   /* Mix tuning knobs: adjust these to globally soften/strengthen UI tone. */
   --mix-danger-strong: 84%;
   --mix-danger-soft: 12%;
@@ -18,9 +25,7 @@
   --mix-segmented-surface: 58%;
   --mix-focus-ring-primary: 45%;
   --mix-ui-icon-text: 72%;
-  --mix-ui-track-primary-light: 58%;
-  --mix-status-error-danger-light: 74%;
-  --mix-status-success-green-light: 78%;
+  --mix-ui-track-primary-light: 50%;
   --mix-alert-bg-danger: 12%;
   --mix-alert-border-danger: 42%;
 
@@ -30,7 +35,7 @@
   --clr-border: #dde1e7;
   --clr-panel: color-mix(in oklab, var(--clr-surface) 90%, var(--clr-border));  /* raised panel surface */
   --clr-text: #3a4658;
-  --clr-muted: var(--pal-gray);
+  --clr-muted: oklch(from var(--pal-gray) min(l, var(--ink-l)) c h);   /* secondary text, dark enough to be read */
   --clr-primary: var(--pal-blue);
   --clr-primary-h: var(--pal-purple);
   --clr-on-primary: #ffffff;
@@ -68,9 +73,9 @@
 
   /* State colors */
   --clr-checkbox-hover: #f1f5f9;
-  --clr-status-error: color-mix(in oklab, var(--clr-danger) var(--mix-status-error-danger-light), var(--clr-text));
-  --clr-status-success: color-mix(in oklab, var(--clr-data-green) var(--mix-status-success-green-light), var(--clr-text));
-  --clr-status-warning: color-mix(in oklab, var(--clr-data-amber) 80%, var(--clr-text));
+  --clr-status-error: oklch(from var(--clr-danger) min(l, var(--ink-l)) c h);
+  --clr-status-success: oklch(from var(--clr-data-green) min(l, var(--ink-l)) c h);
+  --clr-status-warning: oklch(from var(--clr-data-amber) min(l, var(--ink-l)) c h);
   --clr-alert-bg: color-mix(in oklab, var(--clr-danger) var(--mix-alert-bg-danger), var(--clr-surface));
   --clr-alert-border: color-mix(in oklab, var(--clr-danger) var(--mix-alert-border-danger), var(--clr-border));
   --clr-tooltip-bg: #0f172a;
@@ -104,6 +109,8 @@
 :root[data-theme='dark'],
 body.dark,
 html.dark body {
+  color-scheme: dark;
+
   /* Dark step of the brand hues (same hue and chroma, OKLab L 0.74) so marks keep >= 3:1 on the dark surface */
   --pal-gray: #94b2b2;
   --pal-blue: #58b1ff;
@@ -112,6 +119,7 @@ html.dark body {
   --pal-green: #86bf33;
   --pal-red: #fe7f74;
   --pal-purple: #d690c5;
+  --ink-l: 1;
   --mix-muted-gray-dark: 52%;
   --mix-segmented-surface-dark: 74%;
   --mix-ui-track-primary-dark: 44%;
@@ -150,13 +158,16 @@ html.dark body {
 
 /* Explicit light mode wins over class-based dark mode. */
 :root[data-theme='light'] {
+  color-scheme: light;
+
   /* Brand hues (2026-10-28): the base :root values are the light-surface step of the GUI palette shared
      with the papers; the dark block above lifts the same hues. Nothing to override here. */
+  --ink-l: .53;
   --clr-bg: #f4f6f9;
   --clr-surface: #ffffff;
   --clr-border: #dde1e7;
   --clr-text: #3a4658;
-  --clr-muted: var(--pal-gray);
+  --clr-muted: oklch(from var(--pal-gray) min(l, var(--ink-l)) c h);
   --clr-segmented-hover: color-mix(in oklab, var(--clr-surface) var(--mix-segmented-surface), var(--clr-border));
   --clr-danger-border-soft: color-mix(in oklab, var(--clr-danger) var(--mix-danger-border-soft), var(--clr-border));
   --clr-danger-bg-soft: color-mix(in oklab, var(--clr-danger) var(--mix-danger-bg-soft), var(--clr-surface));
@@ -166,9 +177,9 @@ html.dark body {
   --clr-ui-border-strong: rgba(30,64,110,.32);
   --clr-ui-text-muted: var(--clr-muted);
   --clr-checkbox-hover: #f1f5f9;
-  --clr-status-error: color-mix(in oklab, var(--clr-danger) var(--mix-status-error-danger-light), var(--clr-text));
-  --clr-status-success: color-mix(in oklab, var(--clr-data-green) var(--mix-status-success-green-light), var(--clr-text));
-  --clr-status-warning: color-mix(in oklab, var(--clr-data-amber) 80%, var(--clr-text));
+  --clr-status-error: oklch(from var(--clr-danger) min(l, var(--ink-l)) c h);
+  --clr-status-success: oklch(from var(--clr-data-green) min(l, var(--ink-l)) c h);
+  --clr-status-warning: oklch(from var(--clr-data-amber) min(l, var(--ink-l)) c h);
   --clr-alert-bg: color-mix(in oklab, var(--clr-danger) var(--mix-alert-bg-danger), var(--clr-surface));
   --clr-alert-border: color-mix(in oklab, var(--clr-danger) var(--mix-alert-border-danger), var(--clr-border));
   --clr-chart-bg: #ffffff;

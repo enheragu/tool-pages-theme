@@ -1,0 +1,16 @@
+{% comment %}
+  Slider with its name and its value over it. SharedUiCore.bindRangeSet works the sliders of a box as one set of values,
+  each under its `key`; without a `key`, the page writes the value in `val-<input_id>` as the slider moves.
+  Params:
+    input_id               — id of the <input> (required)
+    label_text             — name of the slider (required). It is in `lbl-<input_id>`
+    label_i18n_key         — data-i18n key of the name, or its Spanish itself in label_es (optional)
+    key                    — name of its value in the set (optional)
+    unit                   — written after the value, as in '%' (optional)
+    min, max, step, value  — attributes of the <input> (optional, 0, 100, 1, and 0 by default)
+    disabled               — true while there is nothing to adjust (optional)
+{% endcomment %}
+<label class="shared-range-control" for="{{ include.input_id }}">
+  <span class="shared-range-label-row"><span id="lbl-{{ include.input_id }}"{% if include.label_i18n_key %} data-i18n="{{ include.label_i18n_key }}"{% elsif include.label_es %} data-es="{{ include.label_es }}"{% endif %}>{{ include.label_text }}</span><strong id="val-{{ include.input_id }}" class="shared-range-value">{{ include.value | default: 0 }}{{ include.unit }}</strong></span>
+  <input id="{{ include.input_id }}" type="range"{% if include.key %} data-key="{{ include.key }}"{% endif %}{% if include.unit %} data-unit="{{ include.unit }}"{% endif %} min="{{ include.min | default: 0 }}" max="{{ include.max | default: 100 }}" step="{{ include.step | default: 1 }}" value="{{ include.value | default: 0 }}"{% if include.disabled %} disabled{% endif %}>
+</label>

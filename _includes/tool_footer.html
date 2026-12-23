@@ -1,27 +1,33 @@
+{% comment %}
+  Footer of a page: "Citing and related work", which related-work.js fills in the pages of the tools, the funding line,
+  the credits, and the link to report a problem with the address of the page.
+  The credits are the ones in `footer_credits` of the front matter, one line each, or the author:
+    footer_credits:
+      - role: idea          # name and address from footer_credit_defaults.idea, in the _config.yml of the site
+      - role: author        # the author of the sites
+      - role: source        # any other role gives its name, url, label_en, and label_es
+        name: enheragu/harris_shutter.py
+        url: https://gist.github.com/...
+        label_en: "Python version:"
+        label_es: "Versión en Python:"
+{% endcomment %}
 <footer class="site-footer">
-  {% assign _extra_top_stripped = include.extra_top | strip %}
-  {% if _extra_top_stripped != '' %}
-  <div class="footer-extra-top">
-    {{ include.extra_top }}
-  </div>
-  {% endif %}
-  {% capture related_work_body %}
-    <section id="related-work-root" class="related-work-root{% if include.related_contextual %} related-work-root-contextual{% endif %}" data-related-contextual="{% if include.related_contextual %}true{% else %}false{% endif %}"></section>
-  {% endcapture %}
   {% include widgets/widget_content_box.html
     panel_class='intro-panel related-work-shell hidden'
     title='Citing and related work'
     title_tone='accent'
     title_id='related-work-shell-title'
-    body=related_work_body
+    body='<div id="related-work-root" class="related-work-root"></div>'
   %}
-  {% if site.funding and page.funding_footer != false %}
-    {% include widgets/widget_funding.html variant='compact' %}
-  {% endif %}
+  {% if site.funding %}{% unless page.with_about_page %}{% include widgets/widget_funding.html variant='compact' %}{% endunless %}{% endif %}
   <div class="footer-credits">
-    {{ include.credits }}
+    {% for credit in page.footer_credits %}
+      {% include tool_footer_credit.html role=credit.role name=credit.name url=credit.url label_en=credit.label_en label_es=credit.label_es %}
+    {% else %}
+      {% include tool_footer_credit.html role='author' %}
+    {% endfor %}
   </div>
-  {% if include.report_tool_title %}
-  <p class="footer-report-row"><a id="footer-report-problem" data-tool-title="{{ include.report_tool_title }}" href="https://github.com/enheragu/stat-tools/issues/new?template=tool_bug_report.yml" target="_blank" rel="noopener noreferrer"{% if include.report_label_i18n_key %} data-i18n="{{ include.report_label_i18n_key }}"{% endif %}>{% if include.report_label %}{{ include.report_label }}{% else %}Report problem{% endif %}</a></p>
-  {% endif %}
+  {% assign _issue_repo = 'enheragu' | append: site_base %}
+  {% assign _issue_title = '[' | append: page_title | append: '] ' %}
+  <p class="footer-report-row"><a href="https://github.com/{{ site.github_repo | default: _issue_repo }}/issues/new?template=tool_bug_report.yml&amp;title={{ _issue_title | url_encode }}&amp;page_url={{ page_address | url_encode }}" target="_blank" rel="noopener noreferrer" data-es="Reportar problema">Report problem</a></p>
 </footer>

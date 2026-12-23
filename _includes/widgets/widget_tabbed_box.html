@@ -1,22 +1,19 @@
 {% comment %}
-  Shared tabbed content box widget (shared-tabbed-shell-strip style).
-
-  Required params:
-    tabs      – captured HTML string: <button class="shared-tab" role="tab" ...> elements
-    content   – captured HTML string: tab panel content
-
-  Optional params:
-    tablist_id  – id for the tablist element
-    aria_label  – aria-label for the tablist
-    id          – id for the outer element
-    tag         – outer element tag (default: section)
-    class       – extra CSS class(es) on the outer element
-    fill        – if truthy, add shared-tablist-fill to tablist (full-width tabs)
+  Box with tabs along its top edge. SharedTabs.bind (tabs.js, `with_tabs: true`) works them.
+  Params:
+    tabs                             — the tabs, captured by the page (required), each one as in
+                                       <button class="shared-tab" role="tab" type="button" aria-selected="true"
+                                               aria-controls="id-of-its-panel">Mean</button>
+    content                          — the panels, captured by the page (required)
+    tablist_id                       — id of the row of tabs, for SharedTabs.bind (optional)
+    aria_label, aria_label_i18n_key  — what the tabs choose, for screen readers, and its data-i18n key
+    fill                             — true for tabs that share the whole width (optional)
+    id, class, tag                   — of the box, a 'section' by default (optional)
 {% endcomment %}
 {% assign _tb_tablist_cls = 'shared-tablist shared-tablist-joined' %}
 {% if include.fill %} {% assign _tb_tablist_cls = _tb_tablist_cls | append: ' shared-tablist-fill' %} {% endif %}
 <{{ include.tag | default: 'section' }}{% if include.id %} id="{{ include.id }}"{% endif %} class="shared-tabbed-stack shared-tabbed-shell shared-tabbed-shell-strip{% if include.class %} {{ include.class }}{% endif %}">
-  <div{% if include.tablist_id %} id="{{ include.tablist_id }}"{% endif %} class="{{ _tb_tablist_cls }}" role="tablist"{% if include.aria_label %} aria-label="{{ include.aria_label }}"{% endif %}>
+  <div{% if include.tablist_id %} id="{{ include.tablist_id }}"{% endif %} class="{{ _tb_tablist_cls }}" role="tablist"{% if include.aria_label %} aria-label="{{ include.aria_label }}"{% endif %}{% if include.aria_label_i18n_key %} data-i18n-aria-label="{{ include.aria_label_i18n_key }}"{% endif %}>
     {{ include.tabs }}
   </div>
   <div class="shared-tabbed-panel">

@@ -1,16 +1,16 @@
+{% comment %} The tool, or the site in its landing page, as a program for the search engines. {% endcomment %}
+{% unless page.with_about_page %}
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "WebApplication",
-  "name": "{{ include.name }}",
-  "url": "{{ include.url }}/",
-  "applicationCategory": "{{ include.application_category | default: 'ResearchApplication' }}",
-  "operatingSystem": "{{ include.operating_system | default: 'Any' }}",
+  "name": {{ page_name | jsonify }},
+  "url": {{ page_address | jsonify }},
+  "applicationCategory": {{ page.webapp_application_category | default: 'ResearchApplication' | jsonify }},
+  "operatingSystem": "Any",
   "inLanguage": ["en", "es"],
-  "description": "{{ include.description }}",
-  "author": {
-    "@type": "Person",
-    "name": "{{ include.author_name | default: 'Enrique Heredia-Aguado' }}"
-  }
+  "description": {{ page.meta_description | jsonify }},
+  "author": { "@type": "Person", "name": "Enrique Heredia-Aguado" }
 }
 </script>
+{% endunless %}

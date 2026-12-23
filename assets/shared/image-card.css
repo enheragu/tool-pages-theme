@@ -1,0 +1,82 @@
+/* Image card (widgets/widget_image_card.html + image-card.js): a picture with its buttons on top, which also takes a
+   file dropped on it. image-card.js puts `has-image` on the frame while there is a picture. */
+
+.preview-wrap {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--clr-border);
+  border-radius: 8px;
+  background: var(--clr-chart-bg);
+}
+
+.preview-wrap > canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.preview-wrap:has(> input) > canvas {
+  cursor: pointer;
+}
+
+.preview-wrap > .preview-actions {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 3;
+  display: flex;
+  gap: 6px;
+}
+
+/* Nothing to enlarge or to remove yet. */
+.preview-wrap:not(.has-image) > .preview-actions {
+  display: none;
+}
+
+/* A picture that a click enlarges: a result of the tool, or an example, which cannot be removed either. */
+.preview-wrap:is(.is-example, :not(:has(> input))) > canvas {
+  cursor: zoom-in;
+}
+
+.preview-wrap.is-example :is(.btn-preview-delete, .drop-overlay) {
+  display: none;
+}
+
+.preview-wrap > .drop-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 1rem;
+  color: var(--clr-muted);
+  font-size: var(--txt-sm);
+  text-align: center;
+  pointer-events: none;
+}
+
+/* Over a picture that can be changed for another, the text is a line at its foot, while the pointer is on it. */
+.preview-wrap.has-image > .drop-overlay {
+  inset: auto 0 0;
+  padding: 1.4rem .6rem .45rem;
+  color: #fff;
+  font-size: var(--txt-xs);
+  background: linear-gradient(transparent, rgba(0, 0, 0, .72));
+  opacity: 0;
+  transition: opacity .15s;
+}
+
+.preview-wrap.has-image:has(> input):is(:hover, .drag-over) > .drop-overlay {
+  opacity: 1;
+}
+
+.preview-wrap.drag-over {
+  outline: 2px dashed var(--clr-primary);
+  outline-offset: -2px;
+}
+
+/* The file input is hidden: the card shows its focus. */
+.preview-wrap:has(> input:focus-visible) {
+  outline: 2px solid var(--clr-primary);
+  outline-offset: 2px;
+}

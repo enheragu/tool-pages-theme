@@ -1,38 +1,25 @@
 /**
- * SharedTabs – declarative tab-panel controller.
+ * SharedTabs – tabs that show one panel at a time (widgets/widget_tabbed_box.html).
  *
- * Works with standard ARIA tab markup:
- *   <div role="tablist">
- *     <button role="tab" aria-selected="true"  aria-controls="panel-a">A</button>
- *     <button role="tab" aria-selected="false" aria-controls="panel-b">B</button>
+ *   <div role="tablist" id="method-tabs">
+ *     <button role="tab" aria-selected="true" aria-controls="panel-a" data-method="a">A</button>
+ *     <button role="tab" aria-selected="false" aria-controls="panel-b" data-method="b">B</button>
  *   </div>
- *   <div id="panel-a" role="tabpanel">...</div>
- *   <div id="panel-b" role="tabpanel" class="hidden">...</div>
+ *   <div id="panel-a" role="tabpanel">…</div>
+ *   <div id="panel-b" role="tabpanel" class="hidden">…</div>
  *
- * Usage:
- *   const ctrl = window.SharedTabs.bind(tablistEl, {
- *     manageVisibility: true,            // show/hide panels via aria-controls (default: true)
- *     onSelect: (tabEl) => { ... },      // called after switching
+ *   const tabs = SharedTabs.bind(document.getElementById('method-tabs'), {
+ *     onSelect: (tab) => { … },    // after showing its panel (optional)
+ *     manageVisibility: false,     // the tool shows the panels by itself (optional)
  *   });
+ *   tabs.select(tab);
+ *   tabs.selectByDataset('method', 'b');
  *
- *   ctrl.select(tabEl);                  // programmatic switch
- *   ctrl.selectByDataset('method', 'rgbt'); // find tab by dataset key+value
- *
- * Auto-init:
- *   Add data-tabs-auto to any [role="tablist"] and call SharedTabs.autoInit()
- *   to bind all of them with default options.
+ * The arrow keys, Home, End, and the tab in view when the row scrolls come from ui-core.js.
  */
 window.SharedTabs = (() => {
   'use strict';
 
-  /**
-   * Bind tab switching to a tablist element.
-   * @param {HTMLElement} tablistEl
-   * @param {object}      [opts]
-   * @param {boolean}     [opts.manageVisibility=true]
-   * @param {function}    [opts.onSelect]  called with (tabEl) after switching
-   * @returns {{ select, selectByDataset }}
-   */
   function bind(tablistEl, opts) {
     if (!tablistEl) return null;
     const { manageVisibility = true, onSelect } = opts || {};
@@ -62,7 +49,7 @@ window.SharedTabs = (() => {
     });
 
     return {
-      select: (tabEl) => selectTab(tabEl),
+      select: selectTab,
       selectByDataset: (key, value) => {
         const tab = tabs.find((t) => t.dataset[key] === value);
         if (tab) selectTab(tab);
@@ -70,12 +57,5 @@ window.SharedTabs = (() => {
     };
   }
 
-  /**
-   * Bind all [role="tablist"][data-tabs-auto] elements with default options.
-   */
-  function autoInit() {
-    document.querySelectorAll('[role="tablist"][data-tabs-auto]').forEach((el) => bind(el));
-  }
-
-  return { bind, autoInit };
+  return { bind };
 })();

@@ -147,8 +147,8 @@
         _hnsBaseLabel: label,
         data: prop,
         grouped: false,
-        backgroundColor: withAlpha(color, 0.42),
-        borderColor: withAlpha(color, 0.95),
+        backgroundColor: withAlpha(color, 0.20),
+        borderColor: withAlpha(color, 0.72),
         borderWidth: 1,
         barPercentage: 1.0,
         categoryPercentage: 1.0,
@@ -200,6 +200,18 @@
     return a + (b - a) * rest;
   }
 
+  // Mean and standard deviation of a series: the ones that the page gives, or else those of its values.
+  function seriesMoments(s, values) {
+    var mean = Number(s.mean);
+    var std = Number(s.std);
+    if (Number.isFinite(mean) && Number.isFinite(std) && std > 0) return { mean: mean, std: std };
+    var finite = values.filter(Number.isFinite);
+    if (finite.length < 2) return { mean: NaN, std: NaN };
+    mean = finite.reduce(function (sum, v) { return sum + v; }, 0) / finite.length;
+    std = Math.sqrt(finite.reduce(function (sum, v) { return sum + (v - mean) * (v - mean); }, 0) / (finite.length - 1));
+    return { mean: mean, std: std };
+  }
+
   function suggestRange(series, sigmaExtent, paddingFraction, rangeMode) {
     var valuesMin = Infinity;
     var valuesMax = -Infinity;
@@ -214,11 +226,10 @@
         if (v > valuesMax) valuesMax = v;
       });
 
-      var mean = Number(s.mean);
-      var std = Number(s.std);
-      if (Number.isFinite(mean) && Number.isFinite(std) && std > 0) {
-        var lo = mean - sigmaExtent * std;
-        var hi = mean + sigmaExtent * std;
+      var moments = seriesMoments(s, values);
+      if (moments.std > 0) {
+        var lo = moments.mean - sigmaExtent * moments.std;
+        var hi = moments.mean + sigmaExtent * moments.std;
         if (lo < fitMin) fitMin = lo;
         if (hi > fitMax) fitMax = hi;
       }
@@ -226,9 +237,10 @@
 
     var min, max;
     if (rangeMode === 'sigma' && Number.isFinite(fitMin) && Number.isFinite(fitMax)) {
-      // Robust range: the ±Nσ window clamped to the data extent. Outliers beyond
-      // Nσ are clipped so the bulk of the distributions stays readable, without
-      // showing empty axis. Opt-in (rangeMode:'sigma'); default keeps full extent.
+      // Robust range: the ±Nσ window clamped to the data extent, so that the bulk of the
+      // distributions stays readable and no empty axis is shown. The values beyond it are
+      // left out of the bars, and the chart says how many they are. Opt-in (rangeMode:'sigma');
+      // by default the range covers every value.
       min = Math.max(fitMin, valuesMin);
       max = Math.min(fitMax, valuesMax);
     } else {
@@ -323,7 +335,7 @@
 
   function createLegendOptions(config) {
     var opts = config || {};
-    var normalLabel = opts.normalLabel || 'Fitted normal (dotted line)';
+    var normalLabel = opts.normalLabel || 'Fitted normal (dashed line)';
     var sharedLegend = window.SharedChartLegend;
     var baseLabels = sharedLegend && sharedLegend.buildLabels
       ? sharedLegend.buildLabels({ pointStyle: 'circle', pointStyleWidth: 12, boxSize: 10, padding: 10 })
@@ -565,9 +577,9 @@
     var centers = new Array(bins).fill(0).map(function (_, idx) {
       return min + width * (idx + 0.5);
     });
-    var labels = centers.map(function (x) { return x.toFixed(4); });
     var palette = getTokenPalette();
     var datasets = [];
+    var outOfView = { below: 0, above: 0, total: 0, min: min, max: max };
 
     series.forEach(function (s, index) {
       var values = Array.isArray(s.values) ? s.values : [];
@@ -575,29 +587,25 @@
       var fit = fitSeriesDensity(values, s.fit || config.fit, width, minStdBinWidthFactor);
       var counts = new Array(bins).fill(0);
 
+      // A value outside the window is not added to the last bar, which would grow a peak that is not in the
+      // data. The ends of the range are inside (the largest value falls in the last bin).
       values.forEach(function (v) {
+        if (!Number.isFinite(v)) return;
+        outOfView.total += 1;
         var idx = Math.floor((v - min) / width);
-        if (idx < 0) idx = 0;
-        if (idx >= bins) idx = bins - 1;
-        counts[idx] += 1;
+        if (v < min) outOfView.below += 1;
+        else if (v > max) outOfView.above += 1;
+        else counts[Math.max(0, Math.min(bins - 1, idx))] += 1;
       });
 
-      var lineData = [];
-      if (normalLinePoints <= 1) {
-        var xOnly = min + 0.5 * (max - min);
-        var xOnlyIndex = (xOnly - min) / width - 0.5;
-        lineData.push({ x: xOnlyIndex, y: values.length * width * fit.pdf(xOnly) });
-      } else {
-        for (var p = 0; p < normalLinePoints; p += 1) {
-          var t = p / (normalLinePoints - 1);
-          var xVal = min + (max - min) * t;
-          var xIndex = (xVal - min) / width - 0.5;
-          var yVal = values.length * width * fit.pdf(xVal);
-          lineData.push({ x: xIndex, y: yVal });
-        }
-      }
+      var lineData = Array.from({ length: normalLinePoints }, function (_, p) {
+        var x = min + (max - min) * p / (normalLinePoints - 1);
+        return { x: x, y: values.length * width * fit.pdf(x) };
+      });
 
-      var color = palette[index % palette.length];
+      // A page that names its series by color elsewhere (a table, another chart) gives each one its own:
+      // by position, the colors would move when a series is left out.
+      var color = s.color || palette[index % palette.length];
       var labelBase = s.label || ('Series ' + (index + 1));
 
       datasets.push({
@@ -606,7 +614,8 @@
         _hnsRole: 'histogram',
         _hnsGroup: labelBase,
         _hnsBaseLabel: labelBase,
-        data: counts,
+        parsing: false,
+        data: counts.map(function (count, idx) { return { x: centers[idx], y: count }; }),
         grouped: false,
         categoryPercentage: 1,
         barPercentage: 1,
@@ -623,7 +632,6 @@
         _hnsFitFamily: fit.family,
         _hnsGroup: labelBase,
         _hnsBaseLabel: labelBase,
-        xAxisID: 'x',
         parsing: false,
         data: lineData,
         pointRadius: 0,
@@ -637,9 +645,17 @@
       });
     });
 
-    return { labels: labels, datasets: datasets };
+    return { datasets: datasets, min: min, max: max, binWidth: width, outOfView: outOfView };
   }
 
+  // Histogram of several series of measurements, with the curve fitted to each one.
+  //   canvas, xTitle, yTitle, normalLabel
+  //   series                 [{ label, values, color, fit }]
+  //   fit                    family of the curve, for the series without a `fit` of their own
+  //   bins                   number of bars, after the data by default
+  //   rangeMode              'data' (default), or 'sigma' for `sigmaExtent` (3.5) deviations around the mean
+  //   rangePaddingFraction, minStdBinWidthFactor, normalLineTension, normalLinePoints   finer settings
+  //   outOfViewNote          ({ below, above, total, min, max }) => sentence about the values that do not fit
   function createContinuousHistogramChart(config) {
     var cfg = config || {};
     var canvas = cfg.canvas;
@@ -662,20 +678,87 @@
     });
     if (!chartData) return null;
 
+    // What the window leaves out is said under the chart. The page writes the sentence in its language from
+    // { below, above, total, min, max }.
+    var plugins = {};
+    var out = chartData.outOfView;
+    var hidden = out.below + out.above;
+    if (hidden > 0) {
+      plugins.subtitle = {
+        display: true,
+        position: 'bottom',
+        text: typeof cfg.outOfViewNote === 'function'
+          ? cfg.outOfViewNote(out)
+          : hidden + ' of ' + out.total + ' values out of view',
+        color: legendHelper.getTokenColor('--clr-muted', legendHelper.getChartTheme().text),
+        font: { size: 11 },
+        padding: { top: 0, bottom: 2 },
+      };
+    }
+
+    // The bar over a number is that of the values around it: the tooltip says from which one to which one.
+    var decimals = Math.min(6, Math.max(0, Math.ceil(-Math.log10(chartData.binWidth)) + 1));
+    plugins.tooltip = {
+      callbacks: {
+        title: function (items) {
+          if (!items.length || items[0].dataset._hnsRole !== 'histogram') return '';
+          var center = items[0].parsed.x;
+          return [-0.5, 0.5].map(function (side) { return (center + side * chartData.binWidth).toFixed(decimals); }).join(' – ');
+        },
+      },
+    };
+
+    return drawHistogram(cfg, chartData, {
+      valueScale: { type: 'linear', offset: false, min: chartData.min, max: chartData.max },
+      plugins: plugins,
+      heightTicks: { precision: 0 },
+    });
+  }
+
+  // Histogram of whole-number scores, one bar per score from 0 to maxScore, with the height as the share of the
+  // group and its fitted normal.
+  //   groups: [{ label, scores, color }], maxScore, xTitle, yTitle, normalLabel, canvas
+  function createDiscreteHistogramChart(config) {
+    var cfg = config || {};
+    if (!cfg.canvas || !window.Chart || !window.SharedChartLegend) return null;
+
+    var chartData = buildDiscreteHistogramDatasets({
+      groups: cfg.groups,
+      maxScore: cfg.maxScore,
+      fit: { type: 'normal-binmass', labelPrefix: cfg.normalLabel },
+    });
+    if (!chartData) return null;
+
+    function percent(value, digits) { return (value * 100).toFixed(digits) + ' %'; }
+
+    return drawHistogram(cfg, chartData, {
+      // The bars of the groups overlap: the tooltip says what every group has at that score.
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        tooltip: {
+          callbacks: {
+            title: function (items) { return items.length ? (cfg.xTitle ? cfg.xTitle + ': ' : '') + items[0].label : ''; },
+            label: function (item) { return item.dataset.label + ': ' + percent(item.parsed.y, 1); },
+          },
+        },
+      },
+      heightTicks: { callback: function (value) { return percent(value, 0); } },
+    });
+  }
+
+  // The chart of both kinds of histogram. extra: { valueScale, plugins, interaction, heightTicks }.
+  function drawHistogram(cfg, chartData, extra) {
+    var legendHelper = window.SharedChartLegend;
     var chartTheme = legendHelper.getChartTheme();
     var legendOptions = createLegendOptions({ normalLabel: cfg.normalLabel });
-    legendOptions = legendOptions || { display: true };
-    legendOptions.labels = Object.assign({}, legendOptions.labels || {}, {
+    legendOptions.labels = Object.assign({}, legendOptions.labels, {
       usePointStyle: true,
       pointStyle: 'circle',
       boxWidth: 8,
       boxHeight: 8,
       padding: 14,
     });
-
-    var xTickCallback = typeof cfg.xTickCallback === 'function' ? cfg.xTickCallback : undefined;
-
-    return new Chart(canvas.getContext('2d'), {
+    return new Chart(cfg.canvas.getContext('2d'), {
       type: 'bar',
       data: {
         labels: chartData.labels,
@@ -683,18 +766,19 @@
       },
       options: legendHelper.buildChartOptions({
         theme: chartTheme,
-        plugins: { legend: legendOptions },
+        interaction: extra.interaction,
+        plugins: Object.assign({ legend: legendOptions }, extra.plugins),
         scales: {
-          x: {
+          x: Object.assign({
             title: { display: true, text: cfg.xTitle || '', color: chartTheme.text },
             offset: true,
-            ticks: Object.assign({ color: chartTheme.text, autoSkip: true, maxTicksLimit: 12 }, xTickCallback ? { callback: xTickCallback } : {}),
-            grid: { color: chartTheme.grid },
+            ticks: { color: chartTheme.text, autoSkip: true, maxTicksLimit: 12, includeBounds: false },
+            grid: { color: chartTheme.grid, offset: false },
             border: { color: chartTheme.grid }
-          },
+          }, extra.valueScale),
           y: {
             title: { display: true, text: cfg.yTitle || 'count', color: chartTheme.text },
-            ticks: { color: chartTheme.text },
+            ticks: Object.assign({ color: chartTheme.text }, extra.heightTicks),
             grid: { color: chartTheme.grid },
             border: { color: chartTheme.grid },
             beginAtZero: true,
@@ -706,11 +790,8 @@
 
   window.SharedHistogramNormalChart = {
     withAlpha: withAlpha,
-    getTokenPalette: getTokenPalette,
     createLegendOptions: createLegendOptions,
-    suggestBinCount: suggestBinCount,
-    buildDiscreteHistogramDatasets: buildDiscreteHistogramDatasets,
-    buildContinuousDatasets: buildContinuousDatasets,
     createContinuousHistogramChart: createContinuousHistogramChart,
+    createDiscreteHistogramChart: createDiscreteHistogramChart,
   };
 })();

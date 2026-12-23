@@ -1,25 +1,24 @@
-{% assign analytics_enabled = include.enabled | default: false %}
-{% assign measurement_id = include.measurement_id | default: '' %}
-
-{% if analytics_enabled and measurement_id != '' %}
-  {% assign shared_assets_base = site.shared_assets_base | default: '/assets/shared' %}
-  <script async src="https://www.googletagmanager.com/gtag/js?id={{ measurement_id }}"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    // Consent Mode: cookies denied until the visitor accepts via the shared
-    // consent banner (ePrivacy/AEPD). Cookieless pings only by default.
-    gtag('consent', 'default', {
-      'analytics_storage': 'denied',
-      'ad_storage': 'denied',
-      'ad_user_data': 'denied',
-      'ad_personalization': 'denied'
-    });
-    gtag('js', new Date());
-    gtag('config', '{{ measurement_id }}');
-  </script>
-  <script src="{{ shared_assets_base }}/consent-banner.js" onerror="this.onerror=null;this.src='https://enheragu.github.io/assets/shared/consent-banner.js';"></script>
-  <script>
-    if (window.SharedConsentBanner) { window.SharedConsentBanner.init(); }
-  </script>
+{% comment %}
+  Visits of a site: `google_analytics` in its _config.yml, as in G-XXXXXXXXXX. Without consent there are no cookies
+  (ePrivacy/AEPD): the shared banner asks for it. A local site does not count, because Jekyll only builds in production
+  mode on GitHub Pages.
+{% endcomment %}
+{% if site.google_analytics and jekyll.environment == 'production' %}
+<script async src="https://www.googletagmanager.com/gtag/js?id={{ site.google_analytics }}"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag() { dataLayer.push(arguments); }
+  gtag('consent', 'default', {
+    analytics_storage: 'denied',
+    ad_storage: 'denied',
+    ad_user_data: 'denied',
+    ad_personalization: 'denied'
+  });
+  gtag('js', new Date());
+  gtag('config', '{{ site.google_analytics }}');
+</script>
+{% include load_file.html file='consent-banner.js' theme=true %}
+<script>
+  if (window.SharedConsentBanner) window.SharedConsentBanner.init();
+</script>
 {% endif %}

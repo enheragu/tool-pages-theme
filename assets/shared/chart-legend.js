@@ -133,39 +133,74 @@
 
   function buildLinearScale(title, min, max, overrides) {
     var theme = getChartTheme();
+    // Ticks only at round values: Chart.js also writes one at each end of the axis, rounded to the decimals of
+    // the rest, and an axis from -0.06 to 1.06 would read "-0.1 0.0 ... 1.0 1.1".
+    var ticks = { color: theme.text, padding: 6, includeBounds: false };
     var scale = {
       type: 'linear',
       title: {
-        display: true,
+        display: !!title,   // an empty title would still take its room
         text: title,
         color: theme.text,
         padding: { top: 4, bottom: 8 }
       },
-      ticks: { color: theme.text, padding: 6 },
       grid: { color: theme.grid },
       border: { color: theme.grid },
     };
     if (typeof min === 'number') scale.min = min;
     if (typeof max === 'number') scale.max = max;
-    return Object.assign(scale, overrides || {});
+    Object.assign(scale, overrides || {});
+    scale.ticks = Object.assign(ticks, (overrides && overrides.ticks) || {});
+    return scale;
   }
 
   function buildCategoryScale(title, overrides) {
     var theme = getChartTheme();
-    return Object.assign(
-      {
-        title: {
-          display: true,
-          text: title,
-          color: theme.text,
-          padding: { top: 4, bottom: 8 }
-        },
-        ticks: { color: theme.text, padding: 6 },
-        grid: { color: theme.grid },
-        border: { color: theme.grid },
+    var scale = Object.assign({
+      title: {
+        display: !!title,
+        text: title,
+        color: theme.text,
+        padding: { top: 4, bottom: 8 }
       },
-      overrides || {}
-    );
+      grid: { color: theme.grid },
+      border: { color: theme.grid },
+    }, overrides || {});
+    scale.ticks = Object.assign({ color: theme.text, padding: 6 }, (overrides && overrides.ticks) || {});
+    return scale;
+  }
+
+  // Text in the place of a chart that has nothing to draw. Without a text, it goes away.
+  function setEmptyNote(canvas, text) {
+    var box = canvas && canvas.parentElement;
+    if (!box) return;
+    var note = box.querySelector('.shared-plot-empty');
+    if (!text) {
+      if (note) note.remove();
+      return;
+    }
+    if (!note) {
+      note = document.createElement('p');
+      note.className = 'shared-plot-empty';
+      box.appendChild(note);
+    }
+    note.textContent = text;
+  }
+
+  // The legend shows a circle per series. That would hide what tells some curves apart, so these show their stroke:
+  // the ones of a chart where some are dashed, and the ones drawn over points or bars.
+  function isCurve(chart, dataset) {
+    return (dataset.type || chart.config.type) === 'line';
+  }
+
+  function hasStrokes(chart) {
+    var datasets = (chart && chart.data && chart.data.datasets) || [];
+    var curves = datasets.filter(function (ds) { return isCurve(chart, ds); });
+    return curves.length > 0 && (curves.length < datasets.length || hasDashes(chart));
+  }
+
+  function hasDashes(chart) {
+    return chart.data.datasets.some(function (ds) { return Array.isArray(ds.borderDash) && ds.borderDash.length > 0; });
   }
 
   function buildLabels(options) {
@@ -188,10 +223,67 @@
       padding: padding,
       font: { size: 11, lineHeight: lineHeight },
     };
-    if (pointStyle !== 'circle') result.pointStyleWidth = pointStyleWidth;
+    if (pointStyle !== 'circle') {
+      result.pointStyleWidth = pointStyleWidth;
+      return result;
+    }
+    // Room for the dashes, only without circles, which would be stretched to the same width.
+    result.pointStyleWidth = function (context) {
+      var chart = context.chart;
+      var onlyCurves = chart.data.datasets.every(function (ds) { return isCurve(chart, ds); });
+      return onlyCurves && hasStrokes(chart) ? 26 : undefined;
+    };
+    result.generateLabels = function (chart) {
+      var items = window.Chart.defaults.plugins.legend.labels.generateLabels(chart);
+      if (!hasStrokes(chart)) return items;
+      return items.map(function (item) {
+        var dataset = chart.data.datasets[item.datasetIndex];
+        if (!isCurve(chart, dataset)) return item;
+        return Object.assign(item, { pointStyle: 'line', lineWidth: 2, lineDash: dataset.borderDash || [] });
+      });
+    };
     return result;
   }
 
+  // The series keeps its colors and the others fade. Without a series (-1), all of them have their colors back.
+  function highlightSeries(chart, activeDatasetIndex) {
+    if (!chart || !chart.data || !Array.isArray(chart.data.datasets)) return;
+    var datasets = chart.data.datasets;
+    var hasActive = Number.isFinite(activeDatasetIndex) && activeDatasetIndex >= 0;
+
+    datasets.forEach(function (ds) {
+      if (!ds) return;
+      if (!ds._legendHoverOriginal) {
+        ds._legendHoverOriginal = {
+          borderColor: ds.borderColor,
+          backgroundColor: ds.backgroundColor,
+          pointBackgroundColor: ds.pointBackgroundColor,
+        };
+      }
+    });
+
+    datasets.forEach(function (ds, idx) {
+      if (!ds || !ds._legendHoverOriginal) return;
+      var active = !hasActive || idx === activeDatasetIndex;
+      var orig = ds._legendHoverOriginal;
+
+      if (active) {
+        ds.borderColor = orig.borderColor;
+        ds.backgroundColor = orig.backgroundColor;
+        ds.pointBackgroundColor = orig.pointBackgroundColor;
+      } else {
+        if (typeof orig.borderColor === 'string') ds.borderColor = withAlpha(orig.borderColor, 0.22);
+        if (typeof orig.backgroundColor === 'string') ds.backgroundColor = withAlpha(orig.backgroundColor, 0.22);
+        if (typeof orig.pointBackgroundColor === 'string') ds.pointBackgroundColor = withAlpha(orig.pointBackgroundColor, 0.22);
+      }
+    });
+
+    chart.update('none');
+  }
+
+  // Legend of a chart: pointing at a series fades the others.
+  //   display, position, onClick, onHover, onLeave   as in Chart.js
+  //   labels                                         changes over those of buildLabels, which takes these same options
   function createLegendOptions(options) {
     var opts = options || {};
     var labels = Object.assign(
@@ -208,48 +300,13 @@
     if (opts.position) legend.position = opts.position;
     if (typeof opts.onClick === 'function') legend.onClick = opts.onClick;
 
-    function applyLegendHover(chart, activeDatasetIndex) {
-      if (!chart || !chart.data || !Array.isArray(chart.data.datasets)) return;
-      var datasets = chart.data.datasets;
-      var hasActive = Number.isFinite(activeDatasetIndex) && activeDatasetIndex >= 0;
-
-      datasets.forEach(function (ds) {
-        if (!ds) return;
-        if (!ds._legendHoverOriginal) {
-          ds._legendHoverOriginal = {
-            borderColor: ds.borderColor,
-            backgroundColor: ds.backgroundColor,
-            pointBackgroundColor: ds.pointBackgroundColor,
-          };
-        }
-      });
-
-      datasets.forEach(function (ds, idx) {
-        if (!ds || !ds._legendHoverOriginal) return;
-        var active = !hasActive || idx === activeDatasetIndex;
-        var orig = ds._legendHoverOriginal;
-
-        if (active) {
-          ds.borderColor = orig.borderColor;
-          ds.backgroundColor = orig.backgroundColor;
-          ds.pointBackgroundColor = orig.pointBackgroundColor;
-        } else {
-          if (typeof orig.borderColor === 'string') ds.borderColor = withAlpha(orig.borderColor, 0.22);
-          if (typeof orig.backgroundColor === 'string') ds.backgroundColor = withAlpha(orig.backgroundColor, 0.22);
-          if (typeof orig.pointBackgroundColor === 'string') ds.pointBackgroundColor = withAlpha(orig.pointBackgroundColor, 0.22);
-        }
-      });
-
-      chart.update('none');
-    }
-
     legend.onHover = function (_event, item, legendInstance) {
       if (typeof opts.onHover === 'function') {
         opts.onHover(_event, item, legendInstance);
       }
       if (!legendInstance || !legendInstance.chart) return;
       var idx = item && Number.isFinite(item.datasetIndex) ? item.datasetIndex : -1;
-      applyLegendHover(legendInstance.chart, idx);
+      highlightSeries(legendInstance.chart, idx);
     };
 
     legend.onLeave = function (_event, item, legendInstance) {
@@ -257,12 +314,76 @@
         opts.onLeave(_event, item, legendInstance);
       }
       if (!legendInstance || !legendInstance.chart) return;
-      applyLegendHover(legendInstance.chart, -1);
+      highlightSeries(legendInstance.chart, -1);
     };
 
     return legend;
   }
 
+  // Legend in HTML, out of the canvas: however many series there are, the plot keeps its height, and the keyboard
+  // reaches the entries. It is for one chart, or for several that draw the same series. It shows what the legend of the
+  // first one would show, and the pointer, the focus, and the click do in all of them what their own legends would do.
+  //   SharedChartLegend.renderLegend(element, [chartA, chartB])
+  // The mark of an entry is a circle, a line, a square, or a diamond, after the `pointStyle` of its label.
+  // Call it each time that the charts are drawn. It also takes away the legends inside them.
+  function renderLegend(element, charts) {
+    var all = [].concat(charts || []).filter(Boolean);
+    element.replaceChildren();
+    if (!all.length) return;
+
+    all.forEach(function (chart) {
+      if (chart.options.plugins.legend.display === false) return;
+      chart.options.plugins.legend.display = false;
+      chart.update('none');
+    });
+
+    function listEntries() {
+      var labels = all[0].options.plugins.legend.labels;
+      var entries = labels.generateLabels(all[0]);
+      if (typeof labels.filter !== 'function') return entries;
+      return entries.filter(function (entry) { return labels.filter(entry, all[0].data); });
+    }
+
+    function tell(action, event, position) {
+      if (!all[0].canvas) return;   // destroyed: an entry with the focus loses it when a new legend replaces this one
+      var entry = listEntries()[position];
+      all.forEach(function (chart) {
+        var legend = chart.options.plugins.legend;
+        if (typeof legend[action] === 'function') legend[action](event, entry, { chart: chart });
+      });
+    }
+
+    listEntries().forEach(function (entry, position) {
+      var isSeries = entry.datasetIndex >= 0;   // not so the entry that stands for all the fitted curves
+      var isLine = entry.pointStyle === 'line';
+      var item = document.createElement(isSeries ? 'button' : 'span');
+      var swatch = document.createElement('span');
+      item.className = 'shared-chart-legend-item';
+      swatch.className = 'shared-chart-legend-swatch shared-chart-legend-swatch--' + (entry.pointStyle || 'circle');
+      swatch.style.borderColor = entry.strokeStyle;
+      if (!isLine) swatch.style.background = entry.fillStyle;
+      else if (entry.lineDash && entry.lineDash.length) swatch.style.borderStyle = 'dashed';
+      item.append(swatch, entry.text);
+
+      function enter(event) { tell('onHover', event, position); }
+      function leave(event) { tell('onLeave', event, position); }
+      item.addEventListener('pointerenter', enter);
+      item.addEventListener('pointerleave', leave);
+      if (isSeries) {
+        item.type = 'button';
+        item.setAttribute('aria-pressed', String(!entry.hidden));
+        item.addEventListener('focus', enter);
+        item.addEventListener('blur', leave);
+        item.addEventListener('click', function (event) {
+          tell('onClick', event, position);
+          item.setAttribute('aria-pressed', String(!listEntries()[position].hidden));
+        });
+      }
+      element.appendChild(item);
+    });
+  }
+
+  // Tooltip of a chart: enabled (true by default), filter, callbacks, mode, and intersect, as in Chart.js.
   function createTooltipOptions(options) {
     var opts = options || {};
     var tooltip = {
@@ -284,6 +405,7 @@
     return callbacks;
   }
 
+  // The same, with `label` as a function of its own: (item) => text of the line of a series.
   function createTooltipLabelOptions(options) {
     var opts = options || {};
     var tooltipOpts = Object.assign({}, opts);
@@ -298,10 +420,18 @@
     return Object.assign({ top: 3, right: 8, left: 6, bottom: 3 }, overrides || {});
   }
 
+  // Options of a chart, with the colors of the theme and no animation.
+  //   scales, plugins, interaction, parsing          as in Chart.js
+  //   theme                                          that of getChartTheme(), if it is already at hand
+  //   layoutPadding                                  changes over the space around the plot
+  //   animation, responsive, maintainAspectRatio, locale
   function buildChartOptions(config) {
     var opts = config || {};
     var theme = opts.theme || getChartTheme();
     var out = {
+      // Numbers with a decimal point, as in the tables and inputs of the tools, in both languages.
+      // Without it, Chart.js follows the browser and a chart may read "4,2" next to a table with "4.2".
+      locale: opts.locale || 'en-US',
       responsive: opts.responsive !== false,
       maintainAspectRatio: opts.maintainAspectRatio === true,
       animation: typeof opts.animation === 'undefined' ? false : opts.animation,
@@ -323,12 +453,12 @@
     withAlpha: withAlpha,
     buildLinearScale: buildLinearScale,
     buildCategoryScale: buildCategoryScale,
+    setEmptyNote: setEmptyNote,
     buildLabels: buildLabels,
     createLegendOptions: createLegendOptions,
+    renderLegend: renderLegend,
     createTooltipOptions: createTooltipOptions,
-    createTooltipCallbacks: createTooltipCallbacks,
     createTooltipLabelOptions: createTooltipLabelOptions,
-    getLayoutPadding: getLayoutPadding,
     buildChartOptions: buildChartOptions,
   };
 })();

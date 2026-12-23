@@ -1,0 +1,28 @@
+{% comment %}
+  Where a page is. Nobody writes an address by hand: this gives these variables to the file that includes it.
+    site_base        folder of the site: /mlv-tools
+    page_path        page within its site: /ablation-tests/
+    page_address     full address, for search engines and social networks
+    page_address_en  the same page in each language: its folders en/ and es/ (layout tool_redirect) if the page has
+    page_address_es  them, and ?lang= if not
+    page_tool        entry of the page in the `tools:` of _config.yml, nil if it is not one of them
+    page_name        name of that tool, or of the site
+  Params:
+    path — another page of the site, as in /about/ (optional; the page being built by default)
+  Locally the source is the folder with all the sites. Then baseurl is empty, and the folder of the site is tools_base.
+{% endcomment %}
+{%- assign site_base = site.tools_base | default: site.baseurl | default: '' -%}
+{%- assign page_path = page.url | remove_first: site.tools_base -%}
+{%- assign page_path = include.path | default: page_path -%}
+{%- assign page_address = site.url | append: site_base | append: page_path -%}
+{%- assign _lang_folder = site.tools_base | append: page_path | append: 'es/' -%}
+{%- assign _lang_pages = site.pages | where: 'url', _lang_folder -%}
+{%- if _lang_pages.size > 0 -%}
+  {%- assign page_address_en = page_address | append: 'en/' -%}
+  {%- assign page_address_es = page_address | append: 'es/' -%}
+{%- else -%}
+  {%- assign page_address_en = page_address | append: '?lang=en' -%}
+  {%- assign page_address_es = page_address | append: '?lang=es' -%}
+{%- endif -%}
+{%- assign page_tool = site.tools | where: 'path', page_path | first -%}
+{%- assign page_name = page_tool.name | default: site.title -%}

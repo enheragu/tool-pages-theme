@@ -1,26 +1,27 @@
 {% comment %}
-  Shared drop-zone widget.
-  Parameters:
-    zone_id        — required: id attribute for the drop zone element
-    zone_class     — optional: extra CSS classes appended to 'shared-drop-zone'
-    aria_label     — optional: aria-label (defaults to zone_id)
-    icon_html      — optional: raw HTML for the icon inside .drop-zone-icon
-    hint_text      — optional: hint paragraph text
-    hint_id        — optional: id for the hint paragraph
-    slot_buttons   — optional: HTML string for the .drop-zone-btns area
+  Box to drop files on, with a button that opens the file picker. Needs `with_drop_zone: true`, and the tool only says
+  what to do with the files: SharedDropZone.bind('zone-id', function (files) { … }).
+  Params:
+    zone_id          — id of the box (required)
+    zone_class       — more classes for it (optional)
+    icon_html        — drawing over the text (optional)
+    hint_text        — text of the box (optional), with its id and data-i18n key in hint_id and hint_i18n_key
+    browse_text      — text of the button ('Browse files' by default), with its id and key in browse_id and browse_i18n_key
+    input_id         — id of the <input type="file"> (optional)
+    accept           — files it takes, as in '.csv,.txt' or 'image/*' (optional)
+    multiple         — true to take several files (optional)
+    slot_buttons     — HTML of more buttons, as in 'Load example' (optional)
 {% endcomment %}
-<div id="{{ include.zone_id }}"
-     class="shared-drop-zone{% if include.zone_class %} {{ include.zone_class }}{% endif %}"
-     role="button"
-     tabindex="0"
-     aria-label="{{ include.aria_label | default: include.zone_id }}">
+<div id="{{ include.zone_id }}" class="shared-drop-zone{% if include.zone_class %} {{ include.zone_class }}{% endif %}">
   {% if include.icon_html %}
   <div class="drop-zone-icon" aria-hidden="true">{{ include.icon_html }}</div>
   {% endif %}
   {% if include.hint_text %}
-  <p class="drop-zone-hint"{% if include.hint_id %} id="{{ include.hint_id }}"{% endif %}>{{ include.hint_text }}</p>
+  <p class="drop-zone-hint"{% if include.hint_id %} id="{{ include.hint_id }}"{% endif %}{% if include.hint_i18n_key %} data-i18n="{{ include.hint_i18n_key }}"{% endif %}>{{ include.hint_text }}</p>
   {% endif %}
-  {% if include.slot_buttons %}
-  {{ include.slot_buttons }}
-  {% endif %}
+  <div class="drop-zone-btns">
+    <button{% if include.browse_id %} id="{{ include.browse_id }}"{% endif %} class="btn-secondary btn-sm" type="button" data-drop-zone-browse{% if include.browse_i18n_key %} data-i18n="{{ include.browse_i18n_key }}"{% elsif include.browse_text == nil %} data-es="Elegir ficheros"{% endif %}>{{ include.browse_text | default: 'Browse files' }}</button>
+    {{ include.slot_buttons }}
+  </div>
+  <input{% if include.input_id %} id="{{ include.input_id }}"{% endif %} type="file"{% if include.accept %} accept="{{ include.accept }}"{% endif %}{% if include.multiple %} multiple{% endif %} hidden>
 </div>

@@ -12,7 +12,7 @@
   align-items: center;
   justify-content: center;
   position: absolute;
-  left: 1.25rem; /* matches header-inner padding */
+  left: var(--shell-gutter, 1.25rem); /* matches header-inner padding */
   top: 50%;
   transform: translateY(-50%);
   width: 42px;
@@ -50,10 +50,10 @@
   box-shadow: 0 0 0 2px var(--clr-ui-focus-ring);
 }
 
-
-/* Reserve room for floating language + menu controls on narrow headers. */
-.header-inner > div:first-child {
-  padding-top: .35rem;
+/* Room for the floating controls (language switch and menu button) that sit over the header. By type and
+   not as first child: on the pages of a tool, the back button goes before the title. */
+.header-inner > div:first-of-type {
+  padding-right: 9.75rem;
 }
 
 .tools-nav-floating-controls {
@@ -173,15 +173,19 @@ body.dark .tools-nav-floating-controls .theme-toggle {
   gap: 0.85rem;
   /* The side shadow only while open: closed, the panel sits off-screen at
      right:-320px but its blurred shadow would still bleed into the viewport's
-     right edge on every page. */
-  transition: right 0.3s ease, box-shadow 0.3s ease;
+     right edge on every page. Hidden as well, or the keyboard would go through
+     links that nobody sees. */
+  transition: right 0.3s ease, box-shadow 0.3s ease, visibility 0s linear 0.3s;
   box-shadow: none;
+  visibility: hidden;
   overflow-y: auto;
 }
 
 .nav-menu.open {
   right: 0;
   box-shadow: var(--shadow-side);
+  visibility: visible;
+  transition: right 0.3s ease, box-shadow 0.3s ease;
 }
 
 .nav-menu a {
@@ -191,7 +195,7 @@ body.dark .tools-nav-floating-controls .theme-toggle {
   padding: 0.6rem 0.8rem;
   border-radius: var(--radius, 8px);
   border-left: 2px solid transparent;
-  transition: all 0.15s;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
   text-decoration: none;
 }
 
@@ -232,10 +236,6 @@ body.dark .tools-nav-floating-controls .theme-toggle {
   padding-left: 0.35rem;
 }
 
-.nav-menu-item-indented {
-  margin-left: 0;
-}
-
 .nav-overlay {
   position: fixed;
   top: 0;
@@ -255,10 +255,6 @@ body.dark .tools-nav-floating-controls .theme-toggle {
 }
 
 @media (max-width: 48.75em) {
-  .header-inner > div:first-child {
-    padding-right: 3rem;
-  }
-
   .nav-menu {
     width: min(320px, 92vw);
   }
@@ -267,5 +263,16 @@ body.dark .tools-nav-floating-controls .theme-toggle {
     top: .85rem;
     right: .85rem;
   }
+}
 
+/* Phones: the language switch only shows the flags, so it needs less room. */
+@media (max-width: 31.25em) {
+  .tools-nav-floating-controls .lang-switcher {
+    flex-basis: 72px;
+    width: 72px;
+  }
+
+  .header-inner > div:first-of-type {
+    padding-right: 8.25rem;
+  }
 }

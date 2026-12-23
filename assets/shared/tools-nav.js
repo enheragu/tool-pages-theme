@@ -1,10 +1,35 @@
+// Menu of the site, and the button back to its landing page. The page says what they have in window.ToolsNavConfig:
+//   menuSections        [{ title, items: [{ label, href }] }]
+//   menuAriaLabel       name of the menu for screen readers
+//   showBackButton, homePath, backLabel
+//   preserveLangParam   false if the links do not carry ?lang=
+// Each text is a string, or { en, es }.
 (function () {
-  if (window.SharedToolsNav) return;
 
-  function getLangFromUrl() {
+  function getInitialLang() {
     var params = new URLSearchParams(window.location.search || '');
-    var lang = (params.get('lang') || '').toLowerCase();
+    var lang = (params.get('lang') || document.documentElement.lang || '').toLowerCase();
     return (lang === 'es' || lang === 'en') ? lang : 'en';
+  }
+
+  // The language can change without a reload (switch of the header). Every text and address that depends
+  // on it is written through `bind`, and written again when the page changes language.
+  function createLangBinder(initialLang) {
+    var current = initialLang;
+    var writers = [];
+
+    if (window.SharedUiCore && typeof window.SharedUiCore.onLangChange === 'function') {
+      window.SharedUiCore.onLangChange(function (lang) {
+        if (lang === current) return;
+        current = lang;
+        writers.forEach(function (write) { write(lang); });
+      });
+    }
+
+    return function bind(write) {
+      writers.push(write);
+      write(current);
+    };
   }
 
   function localize(value, lang) {
@@ -21,45 +46,30 @@
     return href + separator + 'lang=' + encodeURIComponent(lang);
   }
 
-  function isCurrentPath(itemHref, currentPath) {
+  function isCurrentPath(itemHref) {
     if (!itemHref) return false;
     var pathOnly = itemHref.split('?')[0].replace(/\/+$/, '');
-    var current = (currentPath || window.location.pathname).replace(/\/+$/, '');
+    var current = window.location.pathname.replace(/\/+$/, '');
     return pathOnly === current;
   }
 
-  function normalizeSections(config) {
-    var sections = Array.isArray(config.menuSections) ? config.menuSections : [];
-    if (sections.length) {
-      return sections.map(function (section) {
-        return {
-          title: section && section.title,
-          items: Array.isArray(section && section.items) ? section.items : [],
-        };
-      }).filter(function (section) {
-        return section.items.length > 0;
-      });
-    }
-
-    return [{ title: null, items: Array.isArray(config.menuItems) ? config.menuItems : [] }];
-  }
-
-  function buildMenu(config, lang) {
+  function buildMenu(config, bindLang) {
     var menu = document.createElement('nav');
     menu.className = 'nav-menu';
     menu.setAttribute('id', 'navMenu');
-    menu.setAttribute('aria-label', localize(config.menuAriaLabel || { en: 'Tools menu', es: 'Menú de herramientas' }, lang));
+    bindLang(function (lang) {
+      menu.setAttribute('aria-label', localize(config.menuAriaLabel || { en: 'Tools menu', es: 'Menú de herramientas' }, lang));
+    });
 
-    normalizeSections(config).forEach(function (section) {
+    (config.menuSections || []).forEach(function (section) {
       var group = document.createElement('div');
       group.className = 'nav-menu-group';
 
-      var title = localize(section.title, lang);
-      if (title) {
+      if (localize(section.title, 'en')) {
         group.classList.add('nav-menu-group--titled');
-        var heading = document.createElement('h4');
+        var heading = document.createElement('div');
         heading.className = 'nav-menu-group-title';
-        heading.textContent = title;
+        bindLang(function (lang) { heading.textContent = localize(section.title, lang); });
         group.appendChild(heading);
       } else {
         group.classList.add('nav-menu-group--untitled');
@@ -68,10 +78,11 @@
       section.items.forEach(function (item) {
         var a = document.createElement('a');
         a.className = 'nav-menu-item';
-        var href = withLang(item.href, lang, config.preserveLangParam !== false);
-        a.href = href;
-        a.textContent = localize(item.label, lang);
-        if (isCurrentPath(item.href, config.currentPath)) {
+        bindLang(function (lang) {
+          a.href = withLang(item.href, lang, config.preserveLangParam !== false);
+          a.textContent = localize(item.label, lang);
+        });
+        if (isCurrentPath(item.href)) {
           a.classList.add('active');
         }
         group.appendChild(a);
@@ -83,7 +94,7 @@
     return menu;
   }
 
-  function injectBackButton(config, lang) {
+  function injectBackButton(config, bindLang) {
     if (!config.showBackButton) return;
     if (document.querySelector('.tools-nav-back')) return;
 
@@ -93,10 +104,13 @@
 
     var back = document.createElement('a');
     back.className = 'tools-nav-back';
-    back.href = withLang(config.homePath || '/stat-tools/', lang, config.preserveLangParam !== false);
     back.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 18l-6-6 6-6"></path></svg>';
-    back.setAttribute('aria-label', localize(config.backLabel || { en: 'Back to landing', es: 'Volver al inicio' }, lang));
-    back.title = localize(config.backLabel || { en: 'Back to landing', es: 'Volver al inicio' }, lang);
+    bindLang(function (lang) {
+      var label = localize(config.backLabel || { en: 'Back to landing', es: 'Volver al inicio' }, lang);
+      back.href = withLang(config.homePath || '/', lang, config.preserveLangParam !== false);
+      back.setAttribute('aria-label', label);
+      back.title = label;
+    });
 
     // Inject button directly into header-inner as an absolutely-positioned element.
     // It does not participate in the flex flow, so the title text is never displaced.
@@ -109,11 +123,10 @@
       showBackButton: false,
       preserveLangParam: true,
       homePath: '/',
-      menuItems: []
     }, userConfig || {});
 
-    var lang = getLangFromUrl();
-    injectBackButton(config, lang);
+    var bindLang = createLangBinder(getInitialLang());
+    injectBackButton(config, bindLang);
 
     if (document.getElementById('hamburgerBtn')) return;
 
@@ -131,16 +144,23 @@
     toggle.id = 'hamburgerBtn';
     toggle.className = 'hamburger-btn';
     toggle.type = 'button';
-    toggle.setAttribute('aria-label', localize(config.menuButtonLabel || { en: 'Open navigation menu', es: 'Abrir menú de navegación' }, lang));
+    toggle.setAttribute('aria-controls', 'navMenu');
+    // The label does not say "open": aria-expanded already tells the state.
+    bindLang(function (lang) {
+      toggle.setAttribute('aria-label', localize({ en: 'Navigation menu', es: 'Menú de navegación' }, lang));
+    });
     toggle.innerHTML = '<span></span><span></span><span></span>';
 
-    var menu = buildMenu(config, lang);
+    var menu = buildMenu(config, bindLang);
 
     var overlay = document.createElement('div');
     overlay.className = 'nav-overlay';
     overlay.id = 'navOverlay';
 
     function closeMenu() {
+      if (!menu.classList.contains('open')) return;
+      // Back to the button: the link that had the focus is about to be hidden.
+      if (menu.contains(document.activeElement)) toggle.focus();
       toggle.classList.remove('open');
       menu.classList.remove('open');
       overlay.classList.remove('open');
@@ -162,6 +182,8 @@
         themeToggle.removeAttribute('aria-hidden');
         themeToggle.removeAttribute('tabindex');
       }
+      var firstLink = menu.querySelector('a');
+      if (firstLink) firstLink.focus({ preventScroll: true });
     }
 
     toggle.addEventListener('click', function () {
@@ -191,13 +213,6 @@
     document.body.appendChild(overlay);
   }
 
-  window.SharedToolsNav = { init: init };
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () {
-      window.SharedToolsNav.init(window.ToolsNavConfig || {});
-    });
-  } else {
-    window.SharedToolsNav.init(window.ToolsNavConfig || {});
-  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { init(window.ToolsNavConfig); });
+  else init(window.ToolsNavConfig);
 })();

@@ -1,7 +1,7 @@
 /* Funding block (_includes/widgets/widget_funding.html), loaded when the site sets `funding:`.
    Full variant on the About page: text, project timeline and funder logos. Compact variant: one muted line at the
-   bottom of the footer of every other page. Bars and colour keys use the brand palette (--pal-*); the logos sit on a
-   white plate, as the About logos do, so that the official colours hold in dark mode. */
+   bottom of the footer of every other page. Bars and color keys use the brand palette (--pal-*); the logos sit on a
+   white plate, as the About logos do, so that the official colors hold in dark mode. */
 
 .funding-ref {
   font-weight: 600;
@@ -117,9 +117,9 @@
 }
 
 .funding-bar-blue { background: var(--pal-blue); }
-.funding-bar-green { background: var(--pal-green); }
+.funding-bar-green { background: var(--pal-green); color: #2a2b2e; }
 .funding-bar-amber { background: var(--pal-amber); color: #2a2b2e; }
-.funding-bar-gray { background: var(--pal-gray); }
+.funding-bar-gray { background: var(--pal-gray); color: #2a2b2e; }
 .funding-bar-purple { background: var(--pal-purple); }
 
 /* The dark step of the palette is light: dark text keeps the contrast. */
@@ -187,7 +187,7 @@ body.dark .funding-bar {
   object-fit: contain;
 }
 
-/* Institutions: no colour key, and smaller than the funders (AEI guide, p. 4). */
+/* Institutions: no color key, and smaller than the funders (AEI guide, p. 4). */
 .funding-logo-institution {
   min-height: calc(var(--funding-logo-h) + 1.6rem);
   padding-bottom: .6rem;
@@ -218,7 +218,7 @@ body.dark .funding-bar {
   height: calc(var(--funding-logo-h) * .82);
 }
 
-/* Colour key: the colour of the logo's bars in the timeline. */
+/* Color key: the color of the logo's bars in the timeline. */
 .funding-logo::after {
   content: "";
   position: absolute;

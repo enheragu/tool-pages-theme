@@ -1,3 +1,17 @@
+{% comment %}
+  Card with a chart, its title, and the button that shows it bigger.
+  Params:
+    title, title_i18n_key  — text of the title, and its data-i18n key (optional)
+    id_key                 — names every id of the card: `<id_key>-title`, `btn-expand-<id_key>`, and `<id_key>-canvas`
+                             ('chart' and 'hist' keep the ids of the first tools)
+    title_id, button_id, canvas_id — ids given one by one (optional)
+    legend_id              — id of the legend out of the canvas, for SharedChartLegend.renderLegend (optional)
+    second_canvas_id       — id of another canvas under the first, for a chart with the same horizontal axis (optional)
+    expand_button          — false for a card without that button
+    button_label, button_i18n_key — name of the button (optional: "Expand" in both languages by default)
+    header_extra, footer_extra    — more content at the end of the header or under the chart, captured by the page (optional)
+    tag, card_id, card_class, title_class, button_class, canvas_class — to change what the card is made of (optional)
+{% endcomment %}
 {% assign card_tag = include.tag | default: 'section' %}
 {% assign card_class = include.card_class | default: 'panel panel-chart card shared-plot-card' %}
 {% assign title_class = include.title_class | default: 'shared-plot-title' %}
@@ -32,15 +46,23 @@
   <div class="card-headline shared-plot-headline">
     <h3{% if resolved_title_id %} id="{{ resolved_title_id }}"{% endif %} class="{{ title_class }}"{% if include.title_i18n_key %} data-i18n="{{ include.title_i18n_key }}"{% endif %}>{{ include.title }}</h3>
     {% if include.expand_button != false %}
-    <button{% if resolved_button_id %} id="{{ resolved_button_id }}"{% endif %} class="{{ button_class }}" type="button"{% if include.button_i18n_key %} data-i18n="{{ include.button_i18n_key }}"{% endif %}>{{ button_label }}</button>
+    <button{% if resolved_button_id %} id="{{ resolved_button_id }}"{% endif %} class="{{ button_class }}" type="button"{% if include.button_i18n_key %} data-i18n="{{ include.button_i18n_key }}"{% elsif button_label == 'Expand' %} data-es="Ampliar"{% endif %}>{{ button_label }}</button>
     {% endif %}
     {% if include.header_extra %}
     {{ include.header_extra }}
     {% endif %}
   </div>
+  {% if include.legend_id %}
+  <div id="{{ include.legend_id }}" class="shared-chart-legend"></div>
+  {% endif %}
   <div class="chart-wrap">
     <canvas{% if resolved_canvas_id %} id="{{ resolved_canvas_id }}"{% endif %} class="{{ canvas_class }}"></canvas>
   </div>
+  {% if include.second_canvas_id %}
+  <div class="chart-wrap">
+    <canvas id="{{ include.second_canvas_id }}" class="{{ canvas_class }}"></canvas>
+  </div>
+  {% endif %}
   {% if include.footer_extra %}
   {{ include.footer_extra }}
   {% endif %}

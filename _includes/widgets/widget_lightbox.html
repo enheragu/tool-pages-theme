@@ -1,0 +1,34 @@
+{% comment %}
+  Viewer of one picture at a time, over a dark page, with arrows when there is more than one, a caption, and a counter.
+  SharedLightbox.create('my-lightbox').open(pictures, index) works it (lightbox.js, `with_lightbox: true`). ui-core.js
+  adds the rest: dialog role, focus, Escape, a click beside the picture, the arrow keys, no scrolling behind, and the
+  names of the buttons in the language of the page.
+  Params:
+    overlay_id     — id of the viewer (required)
+    title          — accessible name of the viewer (optional, 'Image viewer' by default)
+    media          — 'canvas' for pictures that the tool draws; image files by default
+    controls       — other controls, before the close button, captured by the page (optional)
+{% endcomment %}
+<div id="{{ include.overlay_id }}" class="lightbox" role="dialog" aria-modal="true" aria-label="{{ include.title | default: 'Image viewer' }}" data-shared-modal>
+  <div class="shared-corner-controls">
+    {{ include.controls }}
+    <button class="shared-icon-btn shared-icon-btn-sm" type="button" aria-label="Close" title="Close" data-modal-close>
+      <span aria-hidden="true" class="icon-close"><svg viewBox="0 0 24 24" role="presentation" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+    </button>
+  </div>
+  <div class="shared-lightbox-stage" data-modal-backdrop>
+    <button class="lightbox-nav lightbox-prev shared-icon-btn shared-nav-btn" type="button" aria-label="Previous image" title="Previous image" data-modal-prev>
+      <span aria-hidden="true" class="icon-arrow"><svg viewBox="0 0 24 24" role="presentation" focusable="false"><path d="M14.5 6 8.5 12l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    </button>
+    {% if include.media == 'canvas' %}
+    <canvas class="lightbox-content shared-lightbox-media shared-lightbox-frame"></canvas>
+    {% else %}
+    <img class="lightbox-content shared-lightbox-media shared-lightbox-frame" alt="">
+    {% endif %}
+    <button class="lightbox-nav lightbox-next shared-icon-btn shared-nav-btn" type="button" aria-label="Next image" title="Next image" data-modal-next>
+      <span aria-hidden="true" class="icon-arrow"><svg viewBox="0 0 24 24" role="presentation" focusable="false"><path d="M9.5 6 15.5 12l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    </button>
+  </div>
+  <div class="lightbox-caption"></div>
+  <div class="lightbox-counter"></div>
+</div>

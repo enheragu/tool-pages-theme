@@ -1,0 +1,22 @@
+{% comment %}
+  Slider with two thumbs, for a range of values, with the two values at the sides of its name. SharedUiCore.bindRangeDouble
+  works it.
+  Params:
+    id                               — id of the box (required)
+    label_text, label_i18n_key       — its name (required), and the data-i18n key (optional)
+    low_label, low_i18n_key          — name of the lower thumb, for screen readers
+    high_label, high_i18n_key        — name of the upper one
+    min, max, step                   — limits of the range (0, 100, and 1 by default)
+    low, high                        — values at the start (required)
+{% endcomment %}
+<div id="{{ include.id }}" class="shared-range-control range-double" role="group" aria-labelledby="{{ include.id }}-label">
+  <span class="shared-range-label-row">
+    <strong class="shared-range-value">{{ include.low }}</strong>
+    <span id="{{ include.id }}-label"{% if include.label_i18n_key %} data-i18n="{{ include.label_i18n_key }}"{% endif %}>{{ include.label_text }}</span>
+    <strong class="shared-range-value">{{ include.high }}</strong>
+  </span>
+  <div class="range-double-track">
+    <input type="range" min="{{ include.min | default: 0 }}" max="{{ include.max | default: 100 }}" step="{{ include.step | default: 1 }}" value="{{ include.low }}" aria-label="{{ include.low_label }}"{% if include.low_i18n_key %} data-i18n-aria-label="{{ include.low_i18n_key }}"{% endif %}>
+    <input type="range" min="{{ include.min | default: 0 }}" max="{{ include.max | default: 100 }}" step="{{ include.step | default: 1 }}" value="{{ include.high }}" aria-label="{{ include.high_label }}"{% if include.high_i18n_key %} data-i18n-aria-label="{{ include.high_i18n_key }}"{% endif %}>
+  </div>
+</div>

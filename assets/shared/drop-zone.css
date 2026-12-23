@@ -1,4 +1,4 @@
-/* ── Shared Drop Zone ────���───────────────────────────────────────────────────── */
+/* ── Shared Drop Zone ────────────────────────────────────────────────────────── */
 
 .shared-drop-zone {
   border: 2px dashed var(--clr-border);
@@ -19,7 +19,8 @@
 
 .shared-drop-zone .drop-zone-icon {
   color: var(--clr-muted);
-  margin-bottom: .5rem;
+  font-size: 1.8rem;
+  margin-bottom: .3rem;
   line-height: 1;
 }
 
@@ -27,12 +28,6 @@
   font-size: var(--txt-sm);
   color: var(--clr-muted);
   margin: .25rem 0 .55rem;
-}
-
-.shared-drop-zone .drop-zone-or {
-  font-size: var(--txt-xs);
-  color: var(--clr-muted);
-  margin: .3rem 0;
 }
 
 .drop-zone-btns {

@@ -11,9 +11,28 @@ Versioning note: minor releases mark visible feature jumps; patch releases cover
 maintenance updates, including text and style polish that does not change behavior.
 
 ## [Unreleased]
+- Feature: one list of tools per site, in its configuration. The landing page, the menu, the sitemap, and the name of the site over each title come from it, so a new tool is added in one place.
+- Feature: one window for charts and any other content, and one picture viewer. They close with Escape, keep the focus inside, and give it back when they close. The viewer uses the whole window, instead of 900 px at most.
+- Feature: shared pieces for what each tool wrote by itself: number fields with their limits, sliders, switches, run button with progress and export, sortable tables, key figures, and notices.
+- Feature: every chart can open in a window with zoom, with its legend out of the canvas. Charts use the font of the page, and a decimal point in every browser.
+- Feature: the Python runtime works with several workers and reports its progress. If it cannot load, for example without connection, it says so and can try again without reloading the page.
+- Feature: a page without a program of its own has its Spanish texts next to the English ones, as the landing and About pages do.
+- Bugfix: histograms piled up the values beyond their axis in the last bar, which looked like a second peak. They now leave them out and say how many they are, and the marks of the axis are round numbers.
+- Bugfix: the button to cite a publication gave a generic entry, without volume or pages. It now gives the complete BibTeX entry of the CV.
+- Bugfix: some pages declared the address of another one, or a preview image that did not exist. The theme now works out the address, the languages, the icon, and the preview of each page from the place where it is.
+- Bugfix: after a deployment, a new page could run for some minutes with the files that the browser kept from the previous version.
+- Bugfix: a page stayed blank if an external script did not load. Now only the pages that open in Spanish wait for their translation, two seconds at most.
+- Bugfix: on phones, the tabs made the page wider than the screen, the title went under the language selector, and the landing page squeezed its cards into two columns.
+- Bugfix: some pages opened in the dark theme with the theme switch and the language selector as in the light one, until the first click.
+- UI: in the light theme, secondary text, statuses, and notices are darker, because they were hard to read on white.
+- UI: wide tables can be read on phones. The names stay in view while the rest scrolls, or each row becomes a list.
+- UI: tabs, sortable columns, sliders, and file boxes work with the keyboard and have a name for screen readers.
+- UI: the box of references has the same wording in every tool, and the link to report a problem fills in the address of the page.
+- Change: pages set fewer options. The ones that the theme now works out by itself, or that had no effect, are gone.
+- Refactor: the styles and scripts that only the CV used are now in the CV.
 - UI: the cookie banner says in plain words what the cookies are for (traffic and usage, through Google Analytics).
 - UI: the author credit of the footer reads "Developed by:" ("Desarrollado por:").
-- Feature: funding block for the research projects that fund a tool, declared in `funding:` of its `_config.yml`: full on the About page (text, project timeline and funder logos with their colour keys) and one line under the related work of every other page, in both languages, as the funders ask for in the web pages that disseminate their results.
+- Feature: funding block for the research projects that fund a tool, declared in `funding:` of its `_config.yml`: full on the About page (text, project timeline and funder logos with their color keys) and one line under the related work of every other page, in both languages, as the funders ask for in the web pages that disseminate their results.
 - Bugfix: shared parts of the page (page language, theme and language switches, cookie banner, color picker, publication badges) stayed in English in the Spanish version of the tools. They now follow the page language.
 - Feature: footer credits are declared in each page and shown in the page language, instead of fixed English text.
 - Bugfix: tools that customize the drop hint of an image card could not translate it, nor mark the card once an image was loaded.

@@ -1,5 +1,28 @@
 /* ── Shared Color Picker Dialog ──────────────────────────────────────────────── */
 
+/* Button with a color, which opens the picker to change it (SharedColorPicker.bindButton). */
+.shared-color-button {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--clr-border);
+  border-radius: 6px;
+  background:
+    linear-gradient(var(--swatch, transparent), var(--swatch, transparent)),
+    repeating-conic-gradient(#aaa 0% 25%, #ddd 0% 50%) 0 0 / 12px 12px;
+  cursor: pointer;
+}
+
+.shared-color-button:hover {
+  border-color: var(--clr-primary);
+}
+
+.shared-color-button:focus-visible {
+  outline: 2px solid var(--clr-primary);
+  outline-offset: 2px;
+}
+
 .custom-color-modal {
   position: fixed;
   inset: 50% auto auto 50%;
@@ -176,7 +199,7 @@
   border: 1px solid var(--clr-border);
   border-radius: 5px;
   background: var(--clr-surface);
-  color: var(--txt-base, var(--clr-text));
+  color: var(--clr-text);
   font-size: var(--txt-md);
 }
 
@@ -196,7 +219,7 @@
   border: 1px solid var(--clr-border);
   border-radius: 5px;
   background: var(--clr-surface);
-  color: var(--txt-base, var(--clr-text));
+  color: var(--clr-text);
   font-size: var(--txt-md);
   font-family: monospace;
 }

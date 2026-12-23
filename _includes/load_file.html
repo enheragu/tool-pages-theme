@@ -1,0 +1,21 @@
+{% comment %}
+  Loads a style or a script. The address of our own files carries the date of the build, so a new page never runs with
+  the files that the browser kept from the previous version (GitHub Pages lets it keep them for ten minutes).
+  Params:
+    file  — address of the file, or its name in assets/shared/ if it is of the theme
+    theme — true for a file of the theme. If the site does not serve it, the copy of the CV site is used
+{% endcomment %}
+{%- assign _address = include.file -%}
+{%- if include.theme -%}
+  {%- include theme_address.html -%}
+  {%- assign _address = theme_base | append: '/' | append: include.file -%}
+{%- endif -%}
+{%- unless _address contains '://' and include.theme != true -%}
+  {%- assign _build = site.time | date: '%s' -%}
+  {%- assign _address = _address | append: '?v=' | append: _build -%}
+{%- endunless -%}
+{%- if include.file contains '.css' -%}
+<link rel="stylesheet" href="{{ _address }}"{% if include.theme %} onerror="this.onerror=null;this.href='https://enheragu.github.io/assets/shared/{{ include.file }}';"{% endif %}>
+{%- else -%}
+<script src="{{ _address }}"{% if include.theme %} onerror="this.onerror=null;this.src='https://enheragu.github.io/assets/shared/{{ include.file }}';"{% endif %}></script>
+{%- endif -%}

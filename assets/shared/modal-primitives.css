@@ -1,26 +1,13 @@
-/* Shared modal/backdrop/icon controls primitives */
-
-.shared-modal-backdrop {
-  position: fixed;
-  inset: 0;
-  display: block;
-  border: 0;
-  margin: 0;
-  padding: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0, 0, 0, 0.56);
-  backdrop-filter: blur(2px);
-}
+/* Windows over the page, and the icon buttons that they and the image cards share. */
 
 .shared-icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border-radius: 9px;
-  border: 1px solid var(--border, var(--clr-border));
-  background: var(--bg-secondary, var(--clr-surface));
-  color: var(--text-primary, var(--clr-text));
+  border: 1px solid var(--clr-border);
+  background: var(--clr-surface);
+  color: var(--clr-text);
   line-height: 1;
   cursor: pointer;
   backdrop-filter: blur(2px);
@@ -33,25 +20,23 @@
   padding: 0;
 }
 
-.shared-icon-btn:hover {
-  background: color-mix(in oklab, var(--bg-secondary, var(--clr-surface)) 88%, var(--accent, var(--clr-primary)));
-  color: var(--text-primary, var(--clr-text));
-  border-color: color-mix(in oklab, var(--accent, var(--clr-primary)) 55%, transparent);
+:where(body.dark, :root[data-theme='dark']) .shared-icon-btn {
+  background: color-mix(in oklab, var(--clr-surface) 78%, transparent);
 }
 
-body.dark .shared-icon-btn,
-:root[data-theme='dark'] .shared-icon-btn {
-  background: color-mix(in oklab, var(--bg-secondary, var(--clr-surface)) 78%, transparent);
+/* These buttons also lie over photos: their background stays opaque, so that the icon can be seen. */
+.shared-icon-btn:hover {
+  background: color-mix(in oklab, var(--clr-surface) 86%, var(--clr-primary));
+  border-color: color-mix(in oklab, var(--clr-primary) 55%, transparent);
 }
 
 .shared-icon-btn-accent {
-  border-color: var(--accent, var(--clr-primary));
-  color: var(--accent, var(--clr-primary));
+  border-color: var(--clr-primary);
+  color: var(--clr-primary);
 }
 
 .shared-icon-btn-accent:hover {
-  background: color-mix(in oklab, var(--accent, var(--clr-primary)) 14%, transparent);
-  border-color: var(--accent, var(--clr-primary));
+  border-color: var(--clr-primary);
 }
 
 .shared-icon-btn-danger {
@@ -64,8 +49,13 @@ body.dark .shared-icon-btn,
   border-color: var(--clr-danger);
 }
 
+.shared-icon-btn:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
 .shared-icon-btn:focus-visible {
-  outline: 2px solid color-mix(in oklab, var(--accent, var(--clr-primary)) 70%, transparent);
+  outline: 2px solid color-mix(in oklab, var(--clr-primary) 70%, transparent);
   outline-offset: 1px;
 }
 
@@ -75,10 +65,9 @@ body.dark .shared-icon-btn,
   padding: 0;
 }
 
-.shared-close-btn {
-  width: 30px;
-  height: 30px;
-  padding: 0;
+.shared-corner-controls .shared-icon-btn {
+  width: 34px;
+  height: 34px;
 }
 
 .shared-corner-controls {
@@ -115,4 +104,110 @@ body.dark .shared-icon-btn,
   width: 16px;
   height: 16px;
   display: block;
+}
+
+/* While a modal window is open the page behind it does not scroll (ui-core.js sets the class on <html>). */
+.shared-modal-open {
+  overflow: hidden;
+}
+
+/* ── Modal window (widgets/widget_modal.html) ── */
+
+.chart-modal-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--clr-overlay-medium);
+  z-index: 2200;
+}
+
+.chart-modal-overlay.hidden {
+  display: none;
+}
+
+.chart-modal {
+  background: var(--clr-surface);
+  border: 1px solid var(--clr-border);
+  display: flex;
+  flex-direction: column;
+  width: min(96vw, 1150px);
+  height: min(90vh, 760px);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-modal-lg);
+  padding: .9rem 1rem 1rem;
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* As tall as its content, for a window whose content has a size of its own (a tree, a table). */
+.chart-modal--fit {
+  height: auto;
+  max-height: 94vh;
+}
+
+.chart-modal-head {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  margin-bottom: .5rem;
+}
+
+.chart-modal-head > [data-modal-close] {
+  flex: none;
+}
+
+.chart-modal-head h3 {
+  margin: 0 auto 0 0;
+  font-size: var(--txt-base);
+  color: var(--clr-primary);
+}
+
+/* The chart of a modal fills what the header leaves. Chart.js takes its size from the parent of the canvas, so
+   it needs a box of its own: directly inside `.chart-modal` it would also count the header, and look squashed. */
+.chart-modal-plot {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.chart-modal-plot > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  background: var(--clr-chart-bg);
+  border-radius: 10px;
+  touch-action: none;
+}
+
+/* Two charts one over the other: the upper one is taller, and they look like one. */
+.chart-modal-plot:has(+ .chart-modal-plot) {
+  flex: 3 1 0;
+}
+
+.chart-modal-plot + .chart-modal-plot {
+  flex: 2 1 0;
+}
+
+.chart-modal-plot:has(+ .chart-modal-plot) > canvas {
+  border-radius: 10px 10px 0 0;
+}
+
+.chart-modal-plot + .chart-modal-plot > canvas {
+  border-radius: 0 0 10px 10px;
+}
+
+/* A long legend scrolls, so that most of the window is for the chart. */
+.chart-modal-legend {
+  flex: none;
+  max-height: 32%;
+  overflow-y: auto;
+  padding-bottom: .5rem;
+}
+
+.chart-modal-hint {
+  margin-top: .45rem;
+  text-align: center;
 }

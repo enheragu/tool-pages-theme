@@ -1,0 +1,33 @@
+{% comment %}
+  Button that runs the tool, the line that says what it is doing, and the buttons that save the results. The line is the
+  one of SharedSimStatus.create('sim-progress', …), and `with_sim_status: true` loads it.
+  Params:
+    run_id, run_text         — the button (required)
+    run_i18n_key             — data-i18n key of its text (optional)
+    run_disabled             — true while there is nothing to run (optional)
+    cancel_id                — id of a button to cancel, hidden until the tool shows it (optional)
+    csv_id, json_id          — ids of the buttons to export (optional). Both start disabled: there are no results yet
+    status_id                — id of the line ('sim-progress' by default)
+    progress                 — true for a bar under the line, which the tool fills with status.show(…, { progress: 0.4 })
+{% endcomment %}
+{% assign _status_id = include.status_id | default: 'sim-progress' %}
+<div class="shared-run-block">
+  <div class="shared-run-row">
+    <button id="{{ include.run_id }}" class="btn-primary" type="button"{% if include.run_i18n_key %} data-i18n="{{ include.run_i18n_key }}"{% endif %}{% if include.run_disabled %} disabled{% endif %}>{{ include.run_text }}</button>
+    {% if include.cancel_id %}
+    <button id="{{ include.cancel_id }}" class="btn-ghost hidden" type="button" data-es="Cancelar">Cancel</button>
+    {% endif %}
+  </div>
+  <p id="{{ _status_id }}" class="shared-status-hint" aria-live="polite"></p>
+  {% if include.progress %}
+  <div class="shared-progress-bar-wrap hidden" aria-hidden="true">
+    <div id="{{ _status_id }}-bar" class="shared-progress-bar" style="width:0%"></div>
+  </div>
+  {% endif %}
+  {% if include.csv_id or include.json_id %}
+  <div class="export-row">
+    {% if include.csv_id %}<button id="{{ include.csv_id }}" class="btn-secondary btn-export" type="button" data-es="Exportar CSV" disabled>Export CSV</button>{% endif %}
+    {% if include.json_id %}<button id="{{ include.json_id }}" class="btn-secondary btn-export" type="button" data-es="Exportar JSON" disabled>Export JSON</button>{% endif %}
+  </div>
+  {% endif %}
+</div>

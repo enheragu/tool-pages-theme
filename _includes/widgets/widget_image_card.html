@@ -1,33 +1,33 @@
 {% comment %}
-  Shared preview-wrap image card widget.
-
-  Required params:
-    canvas_id     – id for the <canvas> element
-    file_input_id – id for the hidden <input type="file">
-    slot          – value used for data-expand-slot and data-clear-slot
-
-  Optional params:
-    drop_hint_id  – id for the drop-hint <p> (default: canvas_id + '-hint')
-    width         – canvas width attribute (default: 320)
-    height        – canvas height attribute (default: 180)
-    drop_hint     – drop hint text (default: 'Drag & drop or click to choose')
-    accept        – file input accept (default: 'image/*')
+  Picture with its buttons on top, which also takes a file dropped on it. SharedImageCard.create({ canvasId: … })
+  (image-card.js, `with_image_card: true`) works it.
+  Params:
+    canvas_id       — id of the <canvas> (required)
+    result          — true for a picture that the tool makes: there is no file to choose, and nothing to remove (optional)
+    file_input_id   — id of the <input type="file">, for a <label> of the page (optional)
+    accept          — files it takes ('image/*' by default). With `with_heic_loader`, HEIC photos too
+    width, height   — size of the canvas (320 and 180 by default). The picture is drawn whole in it
+    hint_text       — what the empty card says (optional, how to choose a file by default), with its id and data-i18n key
+                      in hint_id and hint_i18n_key
 {% endcomment %}
-{% if include.drop_hint_id %}{% assign _ic_hint_id = include.drop_hint_id %}{% else %}{% assign _ic_hint_id = include.canvas_id | append: '-hint' %}{% endif %}
+{% assign _hint_id = include.canvas_id | append: '-hint' %}
+{% if include.hint_id %}{% assign _hint_id = include.hint_id %}{% endif %}
 <div class="preview-wrap">
-  <input id="{{ include.file_input_id }}" class="file-input-native sr-only" type="file" accept="{{ include.accept | default: 'image/*' }}">
+  {% unless include.result %}
+  <input{% if include.file_input_id %} id="{{ include.file_input_id }}"{% endif %} class="sr-only" type="file" accept="{{ include.accept | default: 'image/*' }}{% if page.with_heic_loader %},.heic,.heif{% endif %}" aria-labelledby="{{ _hint_id }}">
+  {% endunless %}
   <canvas id="{{ include.canvas_id }}" width="{{ include.width | default: 320 }}" height="{{ include.height | default: 180 }}"></canvas>
   <div class="preview-actions">
-    <button class="btn-chart-expand btn-preview-icon shared-icon-btn shared-icon-btn-sm shared-icon-btn-accent btn-preview-expand"
-      type="button" data-expand-slot="{{ include.slot }}" aria-label="Expand image" title="Expand"></button>
-    <button class="btn-preview-icon shared-icon-btn shared-icon-btn-sm shared-icon-btn-danger btn-preview-delete"
-      type="button" data-clear-slot="{{ include.slot }}" aria-label="Clear image" title="Clear">
+    <button class="btn-chart-expand shared-icon-btn shared-icon-btn-sm shared-icon-btn-accent btn-preview-expand" type="button" aria-label="Expand image" title="Expand image"></button>
+    {% unless include.result %}
+    <button class="shared-icon-btn shared-icon-btn-sm shared-icon-btn-danger btn-preview-delete" type="button" aria-label="Remove image" title="Remove image">
       <span aria-hidden="true" class="icon-trash">
         <svg viewBox="0 0 24 24" role="presentation" focusable="false">
           <path d="M4 7h16M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7m-8 0 1 12.5A1.5 1.5 0 0 0 9.49 21h5.02A1.5 1.5 0 0 0 16 19.5L17 7M10 11v6m4-6v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
       </span>
     </button>
+    {% endunless %}
   </div>
-  <p class="drop-overlay" id="{{ _ic_hint_id }}">{{ include.drop_hint | default: 'Drag &amp; drop or click to choose' }}</p>
+  <p id="{{ _hint_id }}" class="drop-overlay"{% if include.hint_i18n_key %} data-i18n="{{ include.hint_i18n_key }}"{% elsif include.hint_text == nil %} data-es="Arrastra una imagen o haz clic para elegirla"{% endif %}>{{ include.hint_text | default: 'Drag &amp; drop an image or click to choose it' }}</p>
 </div>

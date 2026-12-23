@@ -1,36 +1,47 @@
-<title{% if include.title_i18n_key %} data-i18n="{{ include.title_i18n_key }}"{% endif %}>{{ include.title }}</title>
-<meta {% if include.with_i18n_meta_ids %}id="meta-description" {% endif %}name="description" content="{{ include.description }}">
-<meta name="robots" content="index,follow">
-<meta name="theme-color" content="{{ include.theme_color | default: '#58a6ff' }}">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="{{ include.tool_name }}">
-<meta {% if include.with_i18n_meta_ids %}id="meta-og-url" {% endif %}property="og:url" content="{{ include.url }}/">
-<meta {% if include.with_i18n_meta_ids %}id="meta-og-locale" {% endif %}property="og:locale" content="{{ include.og_locale | default: 'en_GB' }}">
-{% if include.lang_mode == 'path' %}
-<meta property="og:locale:alternate" content="es_ES">
+{% comment %}
+  Title, description, and preview of the page, for the browser, the search engines, and the social networks. The icon is
+  the assets/favicon.svg of the folder of the page, and the preview is its assets/og-image.png. The About page takes
+  those of its site.
+{% endcomment %}
+{% assign _meta_title = page_title %}
+{% if page_title != site.title %}{% assign _meta_title = page_title | append: ' — ' | append: site.title %}{% endif %}
+{% assign _meta_title = page.meta_title | default: _meta_title | escape_once %}
+{% assign _description = page.meta_description | escape_once %}
+{% assign _og_title = page.og_title | escape_once | default: _meta_title %}
+{% assign _og_image_alt = page_title | append: ' preview image' %}
+{% assign _og_image_alt = page.og_image_alt | default: _og_image_alt | escape_once %}
+{% assign _icon = 'assets/favicon.svg' %}
+{% assign _og_image = page_address | append: 'assets/og-image.png' %}
+{% if page.with_about_page %}
+  {% assign _icon = '../assets/favicon.svg' %}
+  {% assign _og_image = site.url | append: site_base | append: '/assets/og-image.png' %}
 {% endif %}
-<meta {% if include.with_i18n_meta_ids %}id="meta-og-title" {% endif %}property="og:title" content="{{ include.og_title | default: include.title }}">
-<meta {% if include.with_i18n_meta_ids %}id="meta-og-description" {% endif %}property="og:description" content="{{ include.og_description | default: include.description }}">
-<meta property="og:image" content="{{ include.og_image | default: include.url | append: '/assets/og-image.png' }}">
+<title{% if page.meta_title_es %} data-es="{{ page.meta_title_es | escape_once }}"{% else %} data-i18n="{{ page.title_i18n_key | default: 'pageTitle' }}"{% endif %}>{{ _meta_title }}</title>
+<meta name="description" content="{{ _description }}">
+<meta name="robots" content="index,follow">
+<meta name="theme-color" content="#58a6ff">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{ site.title }}">
+<meta property="og:url" content="{{ page_address }}">
+<meta property="og:locale" content="en_GB">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:title" content="{{ _og_title }}">
+<meta property="og:description" content="{{ _description }}">
+<meta property="og:image" content="{{ _og_image }}">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="{{ include.og_image_alt | default: include.tool_name | append: ' preview image' }}">
+<meta property="og:image:alt" content="{{ _og_image_alt }}">
 <meta name="twitter:card" content="summary_large_image">
-<meta {% if include.with_i18n_meta_ids %}id="meta-twitter-title" {% endif %}name="twitter:title" content="{{ include.twitter_title | default: include.og_title | default: include.title }}">
-<meta {% if include.with_i18n_meta_ids %}id="meta-twitter-description" {% endif %}name="twitter:description" content="{{ include.twitter_description | default: include.og_description | default: include.description }}">
-<meta name="twitter:image" content="{{ include.og_image | default: include.url | append: '/assets/og-image.png' }}">
-<meta name="twitter:image:alt" content="{{ include.og_image_alt | default: include.tool_name | append: ' preview image' }}">
-<link rel="canonical" href="{{ include.url }}/">
-<link rel="icon" type="image/svg+xml" href="{{ include.icon_href | default: 'assets/favicon.svg' }}">
-<link rel="alternate" hreflang="x-default" href="{{ include.url }}/">
-{% if include.lang_mode == 'path' %}
-<link rel="alternate" hreflang="en" href="{{ include.url }}/en/">
-<link rel="alternate" hreflang="es" href="{{ include.url }}/es/">
-{% else %}
-<link rel="alternate" hreflang="en" href="{{ include.url }}/?lang=en">
-<link rel="alternate" hreflang="es" href="{{ include.url }}/?lang=es">
-{% endif %}
-{% if include.with_manifest %}
+<meta name="twitter:title" content="{{ _og_title }}">
+<meta name="twitter:description" content="{{ _description }}">
+<meta name="twitter:image" content="{{ _og_image }}">
+<meta name="twitter:image:alt" content="{{ _og_image_alt }}">
+<link rel="canonical" href="{{ page_address }}">
+<link rel="icon" type="image/svg+xml" href="{{ _icon }}">
+<link rel="alternate" hreflang="x-default" href="{{ page_address }}">
+<link rel="alternate" hreflang="en" href="{{ page_address_en }}">
+<link rel="alternate" hreflang="es" href="{{ page_address_es }}">
+{% if page.with_manifest %}
 <link rel="manifest" href="manifest.webmanifest">
 {% endif %}

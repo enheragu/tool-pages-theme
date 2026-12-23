@@ -1,7 +1,5 @@
-/* Shared app shell primitives for tool UIs (C-NRSBTool, DIF-AccumulationTool).
-   Keep app-specific layouts and components in local stylesheets. */
-
-@import url('./typography-primitives.css');
+/* What every page of the tools has: base, header, footer, boxes, tables, and charts. What only one tool has goes in its
+   own css/style.css. */
 
 *, *::before, *::after {
   box-sizing: border-box;
@@ -12,6 +10,24 @@
 :root {
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
   --font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
+
+  /* Page column. Every block that sits directly on the page (header, content, results, footer) uses
+     these two, so that their edges line up at any width. */
+  --shell-max: 1400px;
+  --shell-gutter: 1.25rem;
+}
+
+@media (max-width: 40em) {
+  :root { --shell-gutter: .8rem; }
+}
+
+/* Whatever the page jumps to (results, a reference, the field with the focus) stays clear of the header, always in view. */
+html {
+  scroll-padding-top: 7.5rem;
+}
+
+@media (max-width: 40em) {
+  html { scroll-padding-top: 5rem; }
 }
 
 body {
@@ -24,31 +40,40 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* FOUC guard: body hidden until i18n is applied on first load.
-   The class is added synchronously in tool_head_bootstrap.html and removed
-   inside applyLanguage() in page-shell-core.js after translations run.
-   The transition is defined here (pre-removal state) so the fade-in fires
-   correctly when the class is removed. */
+/* Browsers do not pass the page font on to form controls: without this rule, buttons and tabs are
+   drawn in the system font. */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+/* A page that opens in Spanish waits until its texts are translated, two seconds at most (tool_head_bootstrap.html). */
 html.i18n-pending body {
-  opacity: 0;
-  transition: opacity .12s ease;
+  animation: shared-reveal .12s ease 2s backwards;
+}
+
+@keyframes shared-reveal {
+  from { opacity: 0; }
 }
 
 header {
   position: sticky;
   top: 0;
   z-index: 1000;
-  min-height: var(--header-h, 64px);
   background: var(--clr-surface);
   border-bottom: 1px solid var(--clr-border);
   box-shadow: var(--shadow);
 }
 
+/* The minimum height goes on the row and not on the header: a height of 100% does not resolve against
+   a min-height, so the row shrank to its text and stuck to the top edge. */
 .header-inner {
-  max-width: 1400px;
+  max-width: var(--shell-max);
+  min-height: var(--header-h, 64px);
   margin: 0 auto;
-  height: 100%;
-  padding: 0 1.25rem;
+  padding: .3rem var(--shell-gutter);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -78,14 +103,13 @@ header h1,
   font-weight: var(--txt-w-semibold);
   color: var(--txt-muted, var(--clr-muted));
   margin-top: 3px;
-  margin-bottom: .35rem;
   line-height: var(--txt-lh-tight);
+  text-wrap: balance;
 }
 
-/* Inline links in content areas use the primary accent colour. */
-.intro-panel a,
-.intro-text-body a,
-.panel-block a {
+/* Links take the accent color anywhere in the page. Zero specificity, so that any component that
+   colors its own links (footer, buttons, cards) wins without having to insist. */
+:where(a) {
   color: var(--clr-primary);
 }
 .intro-panel a:hover,
@@ -110,11 +134,22 @@ header h1,
 }
 
 .content-shell {
-  max-width: 1400px;
+  max-width: var(--shell-max);
   margin: 1rem auto;
-  padding: 0 1.25rem;
+  padding: 0 var(--shell-gutter);
 }
 
+/* Boxes of a page one under another. */
+.shared-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+/* Three kinds of box, with the same surface and border:
+   - `.panel`: a group of sections. No padding, its `panel-header` and `panel-block` parts bring it.
+   - `.card` (also `.panel.card`): holds its content directly, so it has padding of its own.
+   - `.intro-panel`: the same as a card, for the text boxes at the ends of the page. */
 .intro-panel,
 .panel,
 .card {
@@ -164,8 +199,14 @@ header h1,
   padding: .7rem 1rem;
   border-bottom: 1px solid var(--clr-border);
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: .75rem;
+  gap: .35rem .75rem;
+}
+
+/* The buttons of a header go at its other end, and below the title when they do not fit beside it. */
+.panel-header > :is(.shared-segmented-group, .shared-btn-group) {
+  margin-left: auto;
 }
 
 .panel-header h2,
@@ -180,6 +221,63 @@ header h1,
   color: var(--txt-muted, var(--clr-muted));
 }
 
+/* Line that says what the tool is doing (sim-status.js). */
+.shared-status-hint {
+  margin: .45rem 0 0;
+  min-height: 1.1rem;
+  font-size: var(--txt-sm);
+  color: var(--txt-muted, var(--clr-muted));
+}
+
+.shared-status-hint.is-busy {
+  color: var(--clr-primary);
+}
+
+.shared-status-hint[data-type='ok'] {
+  color: var(--clr-status-success);
+}
+
+.shared-status-hint[data-type='warn'] {
+  color: var(--clr-status-warning);
+}
+
+.shared-status-hint[data-type='error'] {
+  color: var(--clr-status-error, var(--clr-danger));
+}
+
+.shared-status-hint.is-busy::before {
+  content: '';
+  display: inline-block;
+  width: .72rem;
+  height: .72rem;
+  margin-right: .4rem;
+  border-radius: 999px;
+  border: 2px solid color-mix(in oklab, var(--clr-primary) 45%, transparent);
+  border-top-color: var(--clr-primary);
+  animation: shared-spin .8s linear infinite;
+  vertical-align: -1px;
+}
+
+/* Bar under that line, which the tool fills (widgets/widget_run_block.html). */
+.shared-progress-bar-wrap {
+  height: 4px;
+  margin-top: .4rem;
+  border-radius: 2px;
+  background: var(--clr-border);
+  overflow: hidden;
+}
+
+.shared-progress-bar {
+  height: 100%;
+  background: var(--clr-primary);
+  transition: width .25s ease;
+}
+
+body.sim-is-busy,
+body.sim-is-busy * { cursor: progress !important; }
+
+@keyframes shared-spin { to { transform: rotate(360deg); } }
+
 .panel-block {
   padding: .75rem 1rem;
   border-bottom: 1px solid var(--clr-border);
@@ -189,7 +287,9 @@ header h1,
   border-bottom: none;
 }
 
-label {
+/* `.shared-field-name` names a group of buttons (in a `.shared-field`), which cannot have a <label>. */
+label,
+.shared-field-name {
   display: block;
   font-size: var(--txt-md);
   font-weight: var(--txt-w-semibold);
@@ -199,13 +299,32 @@ label {
 
 input[type='number'],
 input[type='text'],
+input[type='search'],
 textarea,
 select {
   border: 1px solid var(--clr-border);
   border-radius: 4px;
   background: var(--clr-surface);
   color: var(--clr-text);
-  font-family: inherit;
+}
+
+/* As tall as the steppers and the default buttons, which selects usually sit next to. Its longest option does not push
+   it out of its box. */
+select {
+  max-width: 100%;
+  padding: .45rem .6rem;
+  font-size: var(--txt-md);
+  cursor: pointer;
+}
+
+select:disabled {
+  cursor: not-allowed;
+}
+
+/* The same ring as the other controls. `:where` lets the ones that show it in their box remove it. */
+:where(input[type='number'], input[type='text'], input[type='search'], textarea, select):focus-visible {
+  outline: 2px solid var(--clr-primary);
+  outline-offset: -1px;
 }
 
 input[type='checkbox'] {
@@ -244,10 +363,12 @@ input[type='checkbox'] {
   font-weight: var(--txt-w-semibold);
   line-height: var(--txt-lh-none);
   cursor: pointer;
+  text-decoration: none;
   transition: background .12s, border-color .12s, color .12s, transform .1s;
   white-space: nowrap;
 }
 
+/* The colors of :hover are only for buttons that can be pressed. `:where` adds no weight to the rule. */
 .btn-primary {
   padding: .55rem 1.1rem;
   border: none;
@@ -256,11 +377,11 @@ input[type='checkbox'] {
   color: var(--clr-on-primary);
 }
 
-.btn-primary:hover {
+.btn-primary:hover:where(:not(:disabled)) {
   background: var(--clr-primary-h);
 }
 
-.btn-primary:active {
+.btn-primary:active:where(:not(:disabled)) {
   transform: scale(.98);
 }
 
@@ -270,9 +391,6 @@ input[type='checkbox'] {
 }
 
 .btn-secondary {
-  background: var(--clr-bg);
-  border-color: var(--clr-border);
-  color: var(--clr-muted);
   background: color-mix(in oklab, var(--clr-surface) 80%, var(--clr-bg));
   border-color: color-mix(in oklab, var(--clr-primary) 28%, var(--clr-border));
   color: var(--clr-muted);
@@ -299,7 +417,7 @@ input[type='checkbox'] {
   font-weight: var(--txt-w-medium);
 }
 
-.btn-ghost:hover {
+.btn-ghost:hover:where(:not(:disabled)) {
   color: var(--clr-text);
   border-color: var(--clr-primary);
 }
@@ -310,7 +428,7 @@ input[type='checkbox'] {
   color: var(--clr-primary);
 }
 
-.btn-outline:hover {
+.btn-outline:hover:where(:not(:disabled)) {
   background: color-mix(in oklab, var(--clr-primary) 14%, transparent);
 }
 
@@ -320,7 +438,7 @@ input[type='checkbox'] {
   color: var(--clr-on-primary);
 }
 
-.btn-danger:hover {
+.btn-danger:hover:where(:not(:disabled)) {
   background: var(--clr-danger-strong);
   border-color: var(--clr-danger-strong);
 }
@@ -331,7 +449,7 @@ input[type='checkbox'] {
   color: var(--clr-danger);
 }
 
-.btn-danger-outline:hover {
+.btn-danger-outline:hover:where(:not(:disabled)) {
   background: var(--clr-danger-soft);
 }
 
@@ -345,9 +463,19 @@ input[type='checkbox'] {
   color: var(--clr-muted);
 }
 
-.btn-stepper:hover {
+.btn-stepper:hover:where(:not(:disabled)) {
   background: color-mix(in oklab, var(--clr-surface) 86%, var(--clr-primary));
   color: var(--clr-text);
+}
+
+.btn-ghost:disabled,
+.btn-outline:disabled,
+.btn-danger:disabled,
+.btn-danger-outline:disabled,
+.btn-stepper:disabled,
+.btn-chart-expand:disabled {
+  opacity: .5;
+  cursor: not-allowed;
 }
 
 .btn-sm {
@@ -380,20 +508,13 @@ input[type='checkbox'] {
 .shared-btn-group > .btn-danger,
 .shared-btn-group > .btn-danger-outline,
 .shared-btn-group > .btn-sm {
-  flex: 1 1 0;
-  min-width: 0;
+  flex: 1 1 auto;   /* never narrower than its text */
 }
 
-.shared-btn-group--2 > * {
-  flex-basis: calc(50% - .2rem);
-}
-
-.shared-btn-group--3 > * {
-  flex-basis: calc(33.333% - .24rem);
-}
-
-.shared-btn-group--equal {
-  width: 100%;
+/* Two per row, both with the same width. */
+.shared-btn-group--2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .app-section-title {
@@ -403,6 +524,11 @@ input[type='checkbox'] {
   color: var(--clr-primary);
   border-top: 2px solid var(--clr-primary);
   padding-top: .5rem;
+}
+
+/* A section title further down the page opens a new part: it needs air above. */
+.app-section-title:not(:first-child) {
+  margin-top: 1.75rem;
 }
 
 .shared-controls-grid {
@@ -421,7 +547,13 @@ input[type='checkbox'] {
   margin-inline: auto;
 }
 
+/* A table without rows would be only a header. */
+.shared-results-table-wrap:has(tbody:empty) {
+  display: none;
+}
+
 .shared-results-table {
+  --shared-th-bg: color-mix(in oklab, var(--clr-primary) 9%, var(--clr-surface));
   width: max-content;
   border-collapse: collapse;
   min-width: 0;
@@ -433,17 +565,12 @@ input[type='checkbox'] {
   margin-inline: 0;
 }
 
-.shared-results-table-wrap.shared-results-table-wrap--no-scroll {
-  overflow-x: hidden;
-}
-
 .shared-results-table.shared-results-table--full {
   width: 100%;
   min-width: 0;
 }
 
 .shared-results-table th {
-  --shared-th-bg: color-mix(in oklab, var(--clr-primary) 12%, var(--clr-surface));
   text-align: left;
   padding: .42rem .72rem;
   background: var(--shared-th-bg);
@@ -460,19 +587,33 @@ input[type='checkbox'] {
   font-variant-numeric: tabular-nums;
 }
 
-.shared-results-table tr:last-child td {
+/* Row headers (`<th scope="row">`) are the first column of the body, not a second header row. */
+.shared-results-table tbody th {
+  background: transparent;
+  color: var(--clr-text);
+  font-weight: var(--txt-w-medium);
+  border-bottom: 1px solid var(--clr-border);
+}
+
+.shared-results-table tr:last-child td,
+.shared-results-table tbody tr:last-child th {
   border-bottom: 0;
 }
 
-.shared-results-table.shared-results-table--head-center th {
+.shared-results-table.shared-results-table--head-center thead th {
   text-align: center;
 }
 
-.shared-results-table.shared-results-table--zebra tbody tr:nth-child(even) td {
+/* Tables with many columns: a little less air between them, so that more fit without scrolling. */
+.shared-results-table.shared-results-table--dense :is(th, td) {
+  padding-inline: .46rem;
+}
+
+.shared-results-table.shared-results-table--zebra tbody tr:nth-child(even) :is(td, th) {
   background: color-mix(in oklab, var(--clr-primary) 6%, var(--clr-surface));
 }
 
-.shared-results-table.shared-results-table--hover tbody tr:hover td {
+.shared-results-table.shared-results-table--hover tbody tr:hover :is(td, th) {
   background: color-mix(in oklab, var(--clr-primary) 11%, var(--clr-surface));
 }
 
@@ -533,7 +674,7 @@ input[type='checkbox'] {
   border-top-left-radius: 8px;
 }
 
-.shared-results-table-wrap--raised-head .shared-results-table tbody td:first-child {
+.shared-results-table-wrap--raised-head .shared-results-table tbody :is(td, th):first-child {
   border-left: 1px solid var(--clr-border);
 }
 
@@ -570,8 +711,296 @@ input[type='checkbox'] {
   text-align: right;
 }
 
-.shared-results-table.shared-results-table--num th:not(.shared-cell-text) {
+.shared-results-table.shared-results-table--num thead th:not(.shared-cell-text) {
   text-align: right;
+}
+
+/* The heading of the first column follows its column: names to the left, figures to the right. */
+.shared-results-table:has(tbody > tr > :first-child:is(th, .shared-cell-text)) thead > tr:last-child > th:first-child,
+.shared-results-table.shared-results-table--num thead th.shared-cell-text {
+  text-align: left;
+}
+
+/* On phones a column of names stays in view while the figures scroll, and long names wrap to leave them room. With
+   one column of figures there is nothing to scroll. */
+@media (max-width: 40em) {
+  .shared-results-table:not(.shared-results-table--stack, :has(th:nth-child(2):last-child)) tbody > tr > :first-child:is(th, .shared-cell-text),
+  .shared-results-table:not(.shared-results-table--stack, :has(th:nth-child(2):last-child)):has(tbody > tr > :first-child:is(th, .shared-cell-text)) thead > tr:last-child > th:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    max-width: 9.5rem;
+    white-space: normal;
+  }
+
+  /* Opaque, but the tint of a zebra or hovered row wins. */
+  .shared-results-table tbody > tr > :where(:first-child:is(th, .shared-cell-text)) {
+    background: var(--clr-surface);
+  }
+
+  .shared-results-table:not(.shared-results-table--stack) thead > tr:last-child > th {
+    max-width: 8.5rem;
+    white-space: normal;
+  }
+
+  .shared-results-table :is(th, td) {
+    padding-inline: .5rem;
+  }
+
+  /* The heading of a column of figures takes the width of its longest word, so that the figures decide the column. */
+  .shared-results-table.shared-results-table--num:not(.shared-results-table--stack) thead > tr > th:not(:first-child, .shared-cell-text) {
+    width: 1px;
+    max-width: none;
+    white-space: normal;
+    line-height: var(--txt-lh-tight);
+  }
+
+  .shared-results-table.shared-results-table--num:not(.shared-results-table--full) td:not(.shared-cell-text) {
+    white-space: nowrap;
+  }
+}
+
+/* Before the table needs to scroll, the headings of one of figures (`--num`) wrap, and the texts of one that has many
+   (`--wrap`) do too. On phones it scrolls. */
+@media (min-width: 40.01em) {
+  .shared-results-table:is(.shared-results-table--num, .shared-results-table--wrap):not(.shared-results-table--full) {
+    width: auto;
+  }
+
+  .shared-results-table--wrap tbody th,
+  .shared-results-table--num:not(.shared-results-table--full) :is(tbody th, td:not(.shared-cell-text)),
+  .shared-results-table--num:not(.shared-results-table--full, .shared-results-table--wrap) td {
+    white-space: nowrap;
+  }
+}
+
+/* `--stack`: a short list of things with a few figures each. On phones every row takes several lines: its name with the
+   button beside it (`.shared-cell-action`), its texts (`.shared-cell-text`), and its figures, in columns under their
+   headings, which are written only once, above. `--stack-figures` is the number of figures (3 by default). */
+@media (max-width: 40em) {
+  .shared-results-table-wrap:has(> .shared-results-table--stack) {
+    width: 100%;
+  }
+
+  .shared-results-table.shared-results-table--stack,
+  .shared-results-table--stack :is(thead, tbody) {
+    display: block;
+    width: 100%;
+  }
+
+  .shared-results-table--stack tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: .1rem;
+    padding: .6rem .75rem;
+    border-bottom: 1px solid var(--clr-border);
+  }
+
+  .shared-results-table--stack tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .shared-results-table--stack.shared-results-table--zebra tbody tr:nth-child(even) {
+    background: color-mix(in oklab, var(--clr-primary) 6%, var(--clr-surface));
+  }
+
+  .shared-results-table--stack thead tr {
+    align-items: flex-end;
+    padding-block: .45rem;
+    background: var(--shared-th-bg);
+  }
+
+  .shared-results-table.shared-results-table--stack.shared-results-table--stack tr > :is(th, td):is(th, td) {
+    flex: 0 0 calc(100% / var(--stack-figures, 3));
+    order: 3;
+    padding: 0;
+    border: 0;
+    text-align: left;
+    background: transparent;
+  }
+
+  /* Ends the line of the name. */
+  .shared-results-table--stack tbody tr::before {
+    content: '';
+    order: 1;
+    flex: 0 0 100%;
+  }
+
+  .shared-results-table.shared-results-table--stack.shared-results-table--stack tbody > tr > th:is(th, td) {
+    flex: 1 1 0;
+    order: 0;
+    font-size: var(--txt-base);
+    font-weight: var(--txt-w-semibold);
+    overflow-wrap: anywhere;
+  }
+
+  .shared-results-table.shared-results-table--stack.shared-results-table--stack tbody > tr > td.shared-cell-action {
+    flex: none;
+    order: 0;
+    padding-left: .6rem;
+  }
+
+  .shared-results-table.shared-results-table--stack.shared-results-table--stack tbody > tr > td.shared-cell-text {
+    flex: 0 0 100%;
+    order: 2;
+    margin-bottom: .3rem;
+    font-size: var(--txt-sm);
+    color: var(--clr-muted);
+  }
+
+  .shared-results-table.shared-results-table--stack thead th {
+    font-size: var(--txt-sm);
+    line-height: var(--txt-lh-tight);
+    white-space: normal;
+  }
+
+  /* The name of the row, its texts, and its button need no heading. */
+  .shared-results-table--stack thead th:is(:first-child, .shared-cell-text, .shared-cell-action) {
+    display: none;
+  }
+}
+
+/* Headings that sort their column (table-sort.js). The mark is drawn, so that it takes the same room in the three states. */
+.shared-results-table th[data-sort-key] {
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.shared-results-table th[data-sort-key]::after {
+  content: '';
+  display: inline-block;
+  width: .55em;
+  height: .85em;
+  margin-left: .35em;
+  vertical-align: -.08em;
+  background: currentColor;
+  opacity: .5;
+  clip-path: polygon(50% 0, 100% 42%, 0 42%, 50% 0, 50% 100%, 0 58%, 100% 58%, 50% 100%);
+}
+
+.shared-results-table th[data-sort-key][aria-sort='ascending']::after {
+  opacity: 1;
+  clip-path: polygon(50% 0, 100% 42%, 0 42%);
+}
+
+.shared-results-table th[data-sort-key][aria-sort='descending']::after {
+  opacity: 1;
+  clip-path: polygon(0 58%, 100% 58%, 50% 100%);
+}
+
+/* Marks and other short values that are neither a name nor a figure. */
+.shared-results-table.shared-results-table :is(td, thead th):is(.shared-cell-center, .shared-cell-action) {
+  text-align: center;
+}
+
+/* Box with something the person has to know before going on. `--error` when it did not work. */
+.shared-notice {
+  --notice: var(--clr-status-warning);
+  display: flex;
+  align-items: baseline;
+  gap: .5rem;
+  padding: .5rem .7rem;
+  border: 1px solid color-mix(in oklab, var(--notice) 40%, var(--clr-border));
+  border-radius: 7px;
+  background: color-mix(in oklab, var(--notice) 9%, var(--clr-surface));
+  color: var(--clr-text);
+  font-size: var(--txt-sm);
+}
+
+.shared-notice--error {
+  --notice: var(--clr-danger);
+}
+
+.shared-notice::before {
+  content: '⚠';
+  flex: none;
+  color: var(--notice);
+}
+
+/* Explanation that opens on demand: <details class="shared-details"><summary>How it works</summary>…</details> */
+.shared-details {
+  font-size: var(--txt-sm);
+  color: var(--clr-muted);
+}
+
+.shared-details > summary {
+  width: fit-content;
+  color: var(--clr-primary);
+  font-weight: var(--txt-w-semibold);
+  cursor: pointer;
+}
+
+.shared-details > summary:hover {
+  text-decoration: underline;
+}
+
+.shared-details[open] > summary {
+  margin-bottom: .5rem;
+}
+
+/* Terms and what they mean: <dl class="shared-glossary"><dt>OR</dt><dd>Odds ratio…</dd>…</dl> */
+.shared-glossary {
+  display: grid;
+  grid-template-columns: minmax(5rem, max-content) minmax(0, 1fr);
+  gap: .35rem 1rem;
+}
+
+.shared-glossary > dt {
+  font-weight: var(--txt-w-semibold);
+  color: var(--clr-text);
+}
+
+.shared-glossary > dd {
+  margin: 0;
+}
+
+@media (max-width: 40em) {
+  .shared-glossary {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .shared-glossary > dd {
+    margin-bottom: .5rem;
+  }
+}
+
+/* Row of figures, each with its name over it: <div class="shared-metrics"><p class="shared-metric"><span>Name</span>
+   <strong>1.23</strong></p>…</div>. As many per row as fit; `--metric-min` is the narrowest one. */
+.shared-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(var(--metric-min, 9rem), 100%), 1fr));
+  gap: .5rem;
+}
+
+/* Names of one and of two lines leave the figures of a row at the same height. */
+.shared-metric {
+  display: grid;
+  align-content: space-between;
+  gap: .15rem;
+  padding: .55rem .7rem;
+  border: 1px solid var(--clr-border);
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--clr-chart-bg) 86%, var(--clr-surface));
+}
+
+.shared-metric > span {
+  font-size: var(--txt-xs);
+  font-weight: var(--txt-w-bold);
+  letter-spacing: .04em;
+  color: var(--clr-muted);
+}
+
+.shared-metric > strong {
+  font-size: var(--txt-base-plus);
+  font-variant-numeric: tabular-nums;
+}
+
+.shared-metric--main {
+  border-color: color-mix(in oklab, var(--clr-primary) 38%, var(--clr-border));
+  background: color-mix(in oklab, var(--clr-chart-bg) 72%, var(--clr-primary) 28%);
 }
 
 .shared-stat-chip {
@@ -580,27 +1009,21 @@ input[type='checkbox'] {
   padding: .55rem .7rem;
   margin-top: .58rem;
   background: var(--clr-surface);
+  font-size: var(--txt-md);
+}
+
+.shared-stat-chip:empty {
+  display: none;
 }
 
 .shared-stat-chip strong {
   color: var(--clr-primary);
 }
 
-.app-section-headline {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: .75rem;
-}
-
-.app-section-headline .app-section-title {
-  margin-bottom: 0;
-  flex: 1 1 auto;
-}
-
 .card {
   display: flex;
   flex-direction: column;
+  padding: 1rem;
 }
 
 .card h3,
@@ -677,12 +1100,6 @@ input[type='checkbox'] {
   content: '▾';
 }
 
-.shared-collapsible-panel:not([open]) .results-note,
-.shared-collapsible-panel:not([open]) .results-table-wrap,
-.shared-collapsible-panel:not([open]) .normality-block {
-  display: none;
-}
-
 /* Plot baseline contract
    Use these shared classes to keep chart blocks visually consistent across tools. */
 .shared-plot-card {
@@ -707,6 +1124,16 @@ input[type='checkbox'] {
   letter-spacing: .04em;
 }
 
+/* Titles that are the name of something (a model, a method) keep their own capitals, and a long one takes two lines. */
+.shared-plot-title.shared-plot-title--name {
+  min-width: 0;
+  font-size: var(--txt-sm);
+  line-height: var(--txt-lh-compact);
+  overflow-wrap: anywhere;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
 .shared-plot-canvas {
   display: block;
   width: 100%;
@@ -714,14 +1141,56 @@ input[type='checkbox'] {
   border-radius: 10px;
 }
 
-.shared-plot-modal-title {
+/* Box of the chart. The page gives it a height (min-height, height, or aspect-ratio), or the card what it has left. The
+   canvas takes the size of the box and never holds it open: a box that had grown once would not shrink again. For the
+   same reason the box has no padding. */
+.chart-wrap {
+  position: relative;
+}
+
+.chart-wrap > .shared-plot-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+/* Two axes with the same scale: square, for the diagonal to be a diagonal. */
+.shared-plot-card--square > .chart-wrap {
+  flex: none;
+  width: 100%;
+  min-height: 0;
+  max-width: 30rem;
+  margin-inline: auto;
+  aspect-ratio: 1;
+}
+
+/* Two charts one over the other in the same card look like one. */
+.chart-wrap:has(+ .chart-wrap) > .shared-plot-canvas {
+  border-radius: 10px 10px 0 0;
+}
+
+.chart-wrap + .chart-wrap > .shared-plot-canvas {
+  border-radius: 0 0 10px 10px;
+}
+
+/* Text in the place of a chart that has nothing to draw (SharedChartLegend.setEmptyNote). */
+:has(> .shared-plot-empty) {
+  position: relative;
+}
+
+.shared-plot-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
   margin: 0;
-  font-size: var(--txt-base);
-  color: var(--clr-primary);
+  padding: 1rem;
+  color: var(--clr-muted);
+  text-align: center;
 }
 
 .btn-chart-expand {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
   gap: 0;
@@ -737,7 +1206,7 @@ input[type='checkbox'] {
   cursor: pointer;
 }
 
-.btn-chart-expand:hover {
+.btn-chart-expand:hover:where(:not(:disabled)) {
   background: color-mix(in oklab, var(--clr-primary) 14%, transparent);
 }
 
@@ -747,108 +1216,71 @@ input[type='checkbox'] {
   line-height: var(--txt-lh-none);
 }
 
-.btn-chart-close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border-radius: 9px;
-  font-size: 0;
-}
-
-.btn-chart-close::before {
-  content: '✕';
-  font-size: var(--txt-md);
-  line-height: var(--txt-lh-none);
-}
-
-.chart-modal-overlay {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--clr-overlay-medium);
-  z-index: 2200;
-}
-
-.chart-modal {
-  background: var(--clr-surface);
-  border: 1px solid var(--clr-border);
-  display: flex;
-  flex-direction: column;
-  width: min(96vw, 1150px);
-  height: min(90vh, 760px);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-modal-lg);
-  padding: .9rem 1rem 1rem;
-  overflow: hidden;
-  min-height: 0;
-}
-
-.chart-modal-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: .7rem;
-  margin-bottom: .5rem;
-}
-
-.chart-modal-head h3 {
-  font-size: var(--txt-base);
-  color: var(--clr-primary);
-}
-
-#chart-modal-canvas {
-  width: 100% !important;
-  touch-action: none;
-  background: var(--clr-chart-bg);
-}
-
-/* ── Shared external chart legend ── */
+/* ── Legend of one or several charts, out of the canvas (SharedChartLegend.renderLegend) ── */
 .shared-chart-legend {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: .35rem .9rem;
-  padding: .35rem 0 .1rem;
-  font-size: var(--txt-xs, .75rem);
+  gap: .3rem .85rem;
+  padding: .35rem 0;
+  font-size: var(--txt-xs);
 }
 
-.shared-chart-legend--vertical {
-  flex-direction: column;
-  flex-wrap: nowrap;
-  justify-content: center;
-  gap: .4rem;
-  padding: .5rem .25rem;
+.shared-chart-legend:empty {
+  display: none;
 }
 
 .shared-chart-legend-item {
   display: inline-flex;
   align-items: center;
   gap: .3rem;
-  cursor: pointer;
-  user-select: none;
-  opacity: 1;
-  transition: opacity .15s;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--clr-text);
+  font: inherit;
 }
 
-.shared-chart-legend-item.dimmed {
-  opacity: .3;
+button.shared-chart-legend-item {
+  cursor: pointer;
+}
+
+.shared-chart-legend-item[aria-pressed='false'] {
+  opacity: .45;
   text-decoration: line-through;
 }
 
+.shared-chart-legend-item:focus-visible {
+  outline: 2px solid var(--clr-primary);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
 .shared-chart-legend-swatch {
-  display: inline-block;
+  flex: none;
   box-sizing: content-box;
   width: 8px;
   height: 8px;
-  border-radius: 50%;
   border: 2px solid;
-  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.shared-chart-legend-swatch--line {
+  width: 18px;
+  height: 0;
+  border-width: 2px 0 0;
+  border-radius: 0;
+}
+
+.shared-chart-legend-swatch--rect {
+  border-radius: 2px;
+}
+
+.shared-chart-legend-swatch--rectRot {
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  transform: rotate(45deg);
 }
 
 .hidden {
@@ -868,25 +1300,14 @@ input[type='checkbox'] {
 }
 
 .site-footer {
-  max-width: 1400px;
+  max-width: var(--shell-max);
   margin: 1.75rem auto 1.25rem;
-  border-top: 1px solid var(--clr-border);
-  padding: 1.5rem 1.25rem 0;
+  /* Rule above the footer, as wide as the boxes of the page (a border would also cover the side gutters). */
+  background: linear-gradient(var(--clr-border), var(--clr-border)) center top / calc(100% - 2 * var(--shell-gutter)) 1px no-repeat;
+  padding: 1.5rem var(--shell-gutter) 0;
   color: var(--clr-muted);
   font-size: var(--txt-sm);
   line-height: var(--txt-lh-body);
-}
-
-.footer-extra-top {
-  margin-bottom: .75rem;
-}
-
-.footer-extra-top p {
-  margin-top: 0;
-}
-
-.footer-extra-top p + p {
-  margin-top: .25rem;
 }
 
 .site-footer p {
@@ -897,7 +1318,7 @@ input[type='checkbox'] {
   margin-top: .8rem;
   display: flex;
   justify-content: flex-end;
-  gap: .9rem;
+  gap: .2rem .9rem;
   flex-wrap: wrap;
 }
 
@@ -915,273 +1336,22 @@ input[type='checkbox'] {
   text-decoration: underline;
 }
 
-.site-footer a.link-badge:hover,
-.site-footer .link-badge:hover,
-.site-footer a.related-work-inline-link:hover,
-.site-footer a.pub-action-link:hover,
-.site-footer .pub-cite-summary:hover,
-.site-footer .pub-cite-badge:hover,
-.site-footer a.link-badge:focus-visible,
-.site-footer .link-badge:focus-visible,
-.site-footer a.related-work-inline-link:focus-visible,
-.site-footer a.pub-action-link:focus-visible,
-.site-footer .pub-cite-summary:focus-visible,
-.site-footer .pub-cite-badge:focus-visible {
-  text-decoration: none;
-}
-
-.related-work-root-contextual {
-  margin-top: .65rem;
-}
-
-.related-work-shell .related-work-root-contextual {
-  margin-top: 0;
-}
-
-.related-work-shell {
-  margin-top: 2.5rem;
-}
-
-.widget-box-accent .panel-header {
+/* In a box with padding of its own the header is only the title, with no line, and what stands beside it, which
+   goes below when it does not fit. */
+:is(.card, .intro-panel) > .panel-header {
   border-bottom: 0;
   padding: 0;
-}
-
-.widget-box-accent > .shared-intro-title {
-  margin: 0 0 .35rem;
+  align-items: center;
 }
 
 @media (max-width: 56.25em) {
   .shared-controls-grid {
-    grid-template-columns: 1fr;
-  }
-
-  main {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
-
-.related-work-subtitle {
-  font-size: var(--txt-sm);
-  color: var(--clr-muted);
-  text-transform: uppercase;
-  letter-spacing: var(--txt-tracking-wide);
-  margin: 0 0 .22rem;
-}
-
-.related-work-root > :first-child {
-  margin-top: 0;
-}
-
-.related-work-intro .related-work-link {
-  font-weight: var(--txt-w-semibold);
-}
-
-.related-work-list {
-  list-style: none;
-  display: grid;
-  gap: .3rem;
-  padding-left: 1.2rem;
-}
-
-.related-work-list-pubs {
-  max-height: 220px;
-  overflow-y: auto;
-  padding-right: .2rem;
-}
-
-.related-work-list-pubs::-webkit-scrollbar {
-  width: 6px;
-}
-
-.related-work-list-pubs::-webkit-scrollbar-thumb {
-  background: var(--clr-border);
-  border-radius: 999px;
-}
-
-.related-work-item {
-  border-left: 2px solid var(--clr-border);
-  padding-left: .45rem;
-  border-radius: 0 8px 8px 0;
-}
-
-.related-work-item-link {
-  font-size: var(--txt-md);
-  line-height: var(--txt-lh-body);
-}
-
-.related-work-item-pub {
-  font-size: var(--txt-md);
-  line-height: var(--txt-lh-body);
-}
-
-.related-work-item:hover {
-  border-left-color: var(--clr-primary);
-}
-
-.related-work-item:target {
-  border-left-color: var(--clr-primary);
-  background: transparent;
-  scroll-margin-top: 0.6rem;
-}
-
-.related-work-item.related-work-item--flash {
-  animation: relatedWorkTargetFlash 1.7s ease-out 1;
-}
-
-@keyframes relatedWorkTargetFlash {
-  0%,
-  14% {
-    background: color-mix(in oklab, var(--clr-primary) 30%, var(--clr-surface));
-    box-shadow: 0 0 0 1px color-mix(in oklab, var(--clr-primary) 45%, transparent) inset;
-  }
-  28%,
-  42% {
-    background: color-mix(in oklab, var(--clr-primary) 10%, var(--clr-surface));
-    box-shadow: 0 0 0 1px color-mix(in oklab, var(--clr-primary) 20%, transparent) inset;
-  }
-  56%,
-  70% {
-    background: color-mix(in oklab, var(--clr-primary) 24%, var(--clr-surface));
-    box-shadow: 0 0 0 1px color-mix(in oklab, var(--clr-primary) 36%, transparent) inset;
-  }
-  100% {
-    background: transparent;
-    box-shadow: none;
-  }
-}
-
-.related-work-link {
-  color: var(--clr-primary);
-  font-weight: var(--txt-w-semibold);
-  text-decoration: none;
-}
-
-.related-work-link:hover {
-  text-decoration: underline;
-}
-
-.related-work-desc {
-  margin-top: .08rem;
-  color: var(--clr-muted);
-  font-size: var(--txt-sm);
-  line-height: var(--txt-lh-tight);
-}
-
-.related-work-link-desc {
-  color: var(--clr-muted);
-  font-size: var(--txt-sm);
-}
-
-.inline-cite-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-left: .16rem;
-  padding: 0 .26rem;
-  min-height: 1.2rem;
-  border: 1px solid var(--clr-border);
-  border-radius: 4px;
-  background: color-mix(in oklab, var(--clr-chart-bg) 84%, var(--clr-surface));
-  color: var(--clr-primary);
-  font-family: var(--font-mono);
-  font-size: var(--txt-xs);
-  line-height: var(--txt-lh-none);
-  text-decoration: none;
-  vertical-align: baseline;
-}
-
-.inline-cite-link:hover,
-.inline-cite-link:focus-visible {
-  border-color: var(--clr-primary);
-  background: color-mix(in oklab, var(--clr-primary) 14%, var(--clr-surface));
-  color: var(--clr-primary);
-  text-decoration: none;
-}
-
-.inline-cite-tooltip {
-  position: absolute;
-  z-index: 1400;
-  width: max-content;
-  max-width: min(620px, calc(100vw - 16px));
-  background: var(--clr-surface);
-  border: 1px solid var(--clr-border);
-  border-radius: 8px;
-  box-shadow: var(--shadow-popover-soft);
-  padding: .46rem .56rem;
-}
-
-.inline-cite-tooltip .related-work-item {
-  border-left-color: color-mix(in oklab, var(--clr-primary) 60%, var(--clr-border));
-  font-size: var(--txt-md);
-  line-height: var(--txt-lh-body);
-}
-
-.inline-cite-tooltip .related-work-inline-link,
-.inline-cite-tooltip .link-badge {
-  pointer-events: none;
-}
-
-.inline-cite-tooltip .related-work-inline-link,
-.inline-cite-tooltip .related-work-cite {
-  display: none;
-}
-
-.inline-cite-tooltip .related-work-type-badge,
-.inline-cite-tooltip .related-work-meta {
-  display: none;
-}
-
-.related-work-type-badge {
-  display: inline-block;
-  margin-right: .32rem;
-  padding: 0 4px;
-  border: 1px solid var(--clr-border);
-  border-radius: 3px;
-  background: color-mix(in oklab, var(--clr-chart-bg) 84%, var(--clr-surface));
-  color: var(--clr-primary);
-  font-size: var(--txt-xs);
-  font-weight: var(--txt-w-semibold);
-  letter-spacing: var(--txt-tracking-normal);
-  text-transform: uppercase;
-  vertical-align: middle;
-}
-
-.related-work-item-pub strong {
-  color: var(--clr-text);
-  font-weight: var(--txt-w-semibold);
-}
-
-.related-work-item-pub cite small,
-.related-work-item-pub em {
-  color: var(--clr-muted);
-  background: transparent;
-}
-
-.related-work-inline-link:not(.link-badge) {
-  font-size: var(--txt-xs);
-  line-height: var(--txt-lh-heading);
-  height: 1.2rem;
-  padding: 0 6px;
-  border-radius: 3px;
-  border: 1px solid var(--clr-border);
-  background: color-mix(in oklab, var(--clr-chart-bg) 84%, var(--clr-surface));
-  color: var(--clr-primary);
-  text-decoration: none;
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-}
-
-.related-work-inline-link:not(.link-badge):hover {
-  border-color: var(--clr-primary);
-}
-
-/* Related-work cite popup styles moved to shared asset: /assets/shared/publication-ui.css */
 
 @media (max-width: 31.25em) {
-  .related-work-list-pubs { max-height: 200px; }
-  .header-inner h1 { font-size: var(--txt-base); }
+  .header-inner h1 { font-size: var(--txt-base); line-height: var(--txt-lh-compact); }
   .subtitle { display: none; }
   .header-controls { gap: .4rem; }
 }
